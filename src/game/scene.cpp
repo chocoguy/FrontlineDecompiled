@@ -5,6 +5,8 @@
 #include "native/ai.h"
 #include "native/corpses.h"
 #include "native/hooks.h"
+#include "native/lighting.h"
+#include "native/shadows.h"
 #endif
 
 #ifdef FRONTLINE_NATIVE
@@ -564,6 +566,9 @@ void CScene::Draw(CViewport& viewport, CScreen& screen, CRenderList&, CFog& fog)
             m_lights.push_back(light);
         }
     }
+#ifdef FRONTLINE_NATIVE
+    NativeGatherSceneLights(ctx.m_pLights, camera->m_worldToCamera);
+#endif
     m_deferMods = true;
     for (ISceneNode* node = m_pFirst; node != NULL; node = View(node)->m_next) {
         if (node->IsDrawEnabled() && node->IsVisible(ctx)) {
@@ -1147,7 +1152,11 @@ CScene::CScene()
     m_deferMods = false;
     m_numPlayers = 0;
     m_lights.allocate(0x14, "Scene lights");
+#ifdef FRONTLINE_NATIVE
+    m_shadows.allocate(NATIVE_MAX_SHADOWS, "Scene shadows");
+#else
     m_shadows.allocate(0x14, "Scene shadows");
+#endif
     m_extentsX.reserve(500, "Scene extents X");
     m_extentsY.reserve(500, "Scene extents Y");
     m_pairsX.allocate(0x800, "Scene node pairs X");

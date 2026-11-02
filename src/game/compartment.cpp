@@ -5,6 +5,10 @@
 // shadows on the geometry, animated texture swaps and the shared
 // compartment whose materials others reuse.
 #include "game/compartment.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/render.h"
+#include "native/shadows.h"
+#endif
 
 #include "game/memory.h"
 #include "game/cdbobject.h"
@@ -116,6 +120,9 @@ static f32 g_FarPlane;
 static u32 s_endOfChunks = 0;
 
 void CCPTMatBin::Link(CDmaTag* tag, CDmaPacket&) {
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin(NATIVE_BIN_WORLD);
+#endif
     for (; tag != NULL; tag = tag->m_next) {
         PTR32(CPTChunk)* data = (PTR32(CPTChunk)*)tag->m_data;
         int i = 0;
@@ -246,6 +253,9 @@ void CCPTMatBin::Link(CDmaTag* tag, CDmaPacket&) {
             chunk = data[i++];
         }
     }
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin(NATIVE_BIN_NONE);
+#endif
 }
 
 // Queues this frame's chunks into the packet (the state marker first).
@@ -275,9 +285,16 @@ bool CCptShadowCleanUpBin::IsUsed() {
 
 void CCptShadowCleanUpBin::Link(CDmaTag*, CDmaPacket&) {}
 
-void CCptShadowBin::Link(CDmaTag*, CDmaPacket&) {}
+void CCptShadowBin::Link(CDmaTag* tag, CDmaPacket&) {
+#ifdef FRONTLINE_NATIVE
+    NativeBlobShadowLink(tag, m_texture, g_WorldToCameraGCMatrix);
+#endif
+}
 
-int CCptShadowBin::Render(CDmaPacket&, void*) {
+int CCptShadowBin::Render(CDmaPacket& packet, void* node) {
+#ifdef FRONTLINE_NATIVE
+    NativeBlobShadowRender(packet, (CPTNode*)node, g_pCurrentShadow);
+#endif
     return 0;
 }
 
@@ -799,6 +816,7 @@ static CCPTMatBin* InitMaterials(PTR32(CCPTMatBin) records, int count, bool alph
     for (int i = 0; i < count; i++) {
         const CPTMaterialRecord* record = (const CPTMaterialRecord*)records.get() + i;
         CCPTMatBin* material = new (&set.objects[i]) CCPTMatBin;
+        material->m_type = alpha ? 4 : 2;  // the ucode bin that draws it (the blob shadows skip the alpha ones)
         material->m_flags = record->m_flags;
         material->m_shape =
             record->m_shape.addr() != 0 ? ADDR_TO_PTR(ShapeFile, record->m_shape.addr() + base) : NULL;
@@ -899,6 +917,9 @@ static inline void InitChunk(CPTChunk* chunk, int base) {
     offsetPtr(chunk->m_list, base);
     if (chunk->m_list != NULL) {
         InitDisplayList(chunk->m_list, base);
+#ifdef FRONTLINE_NATIVE
+        NativeMeshForget(chunk->m_list->m_list);
+#endif
     }
     if (chunk->m_material->m_flags & CPTMAT_SHARED) {
         chunk->m_material = chunk->m_material->m_shared;
@@ -935,6 +956,9 @@ void CCompartment::Init() {
         offsetPtr(chunk->m_list, base);
         if (chunk->m_list != NULL) {
             InitDisplayList(chunk->m_list, base);
+#ifdef FRONTLINE_NATIVE
+            NativeMeshForget(chunk->m_list->m_list);
+#endif
         }
         if (chunk->m_material->m_flags & CPTMAT_SHARED) {
             chunk->m_material = chunk->m_material->m_shared;

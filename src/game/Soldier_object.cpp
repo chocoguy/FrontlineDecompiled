@@ -1,6 +1,7 @@
 // CSoldierObject: the soldier characters (see Soldier_object.h).
 #include "game/Soldier_object.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/ai.h"
 #include "native/corpses.h"
 #endif
 #include "game/animated_volume.h"
@@ -579,6 +580,12 @@ void CSoldierObject::HandleBulletCollision(CBullet* bullet, const CCollision& cl
             event->m_damage = 0.5f * event->m_damage;
         }
     }
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's Unfair AI: enemy soldiers take a third.
+    if (NativeAIOn()) {
+        event->m_damage = NativeAIDamageTaken(this, event->m_damage);
+    }
+#endif
     if (g_cheats.field_0xC && m_pScriptObject->m_trigger->m_data->m_team == 2) {
         event->m_damage = 1000;
     }

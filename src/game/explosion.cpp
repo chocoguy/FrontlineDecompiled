@@ -1,5 +1,8 @@
 // CExplosion: blasts from grenades, shells and scripts.
 #include "game/explosion.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/ai.h"
+#endif
 #include "game/ISceneNode.h"
 #include "game/IMovingSceneNode.h"
 #include "game/IVolume.h"
@@ -154,6 +157,11 @@ bool CExplosion::Visit(ISceneNode& node) {
         scale = 0.5f;
     }
     event->m_damage = (int)(m_damage * scale);
+#ifdef FRONTLINE_NATIVE
+    if (NativeAIOn()) {
+        event->m_damage = NativeAIDamageTaken(&node, event->m_damage);
+    }
+#endif
     event->m_bulletType = m_bulletType;
     if (m_pSource != NULL) {
         event->m_firedBy = m_pSource->GetScriptObject();

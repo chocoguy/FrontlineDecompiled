@@ -4,6 +4,10 @@
 // lights, chunk); Link later replays them as display lists. Mirrors the
 // compartment code.
 #include "game/staticmesh.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/hooks.h"
+#include "native/render.h"
+#endif
 
 #include "game/renderlist.h"
 #include "game/renderbin.h"
@@ -97,6 +101,9 @@ void CMSHMatBin::Link(CDmaTag* tag, CDmaPacket&) {
     static GXLightObj light[3];
     static int CurIndexType = 0;  // 1 8-bit, 2 16-bit indices
     int i = 0;
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin(NATIVE_BIN_PROP);
+#endif
     for (; tag != NULL; tag = tag->m_next, i = 0) {
         u32* data = (u32*)tag->m_data;
         u32 word = data[0];
@@ -214,6 +221,9 @@ void CMSHMatBin::Link(CDmaTag* tag, CDmaPacket&) {
     f32 view[3][4];
     g_ActualWorldToCameraMatrix.GetGAMECUBEMatrix34(view);
     GXLoadPosMtxImm(view, 0);
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin(NATIVE_BIN_NONE);
+#endif
 }
 
 // Records this frame's chunks (the state marker first).
@@ -592,6 +602,9 @@ void CStaticMesh::Init() {
         offsetPtr(chunk->m_list, base);
         if (chunk->m_list != NULL) {
             InitDisplayList(chunk->m_list, base);
+#ifdef FRONTLINE_NATIVE
+            NativeMeshForget(chunk->m_list->m_list);
+#endif
         }
         chunk++;
     }
@@ -686,7 +699,12 @@ void UpdateLightingParams(CDmaPacket& packet) {
                         }
                     }
                 }
-                if (best != NULL) {
+                // (Corrected lighting lights with every point light instead, per pixel.)
+                if (best != NULL
+#ifdef FRONTLINE_NATIVE
+                    && NativeCorrectedLighting() == 0
+#endif
+                ) {
                     if (numLights >= 3) {
                         numLights = 2;
                     }

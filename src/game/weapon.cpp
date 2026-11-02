@@ -2,6 +2,7 @@
 #include "game/weapon.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/weapons.h"
 #endif
 #include "game/bulletfactory.h"
 #include "game/bullet.h"
@@ -107,7 +108,13 @@ void CWeapon::FireBullet() {
         CVector3 axis;
         Perpendicular(dir, axis);
         CMatrix m;
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's Unfair AI: enemy shots go where they are aimed.
+        float spread = NativeAIOn() && NativeAIPerfectShot(m_pHolder) ? 0.0f : m_pProperties->m_spread;
+        m.BuildRot(axis, MathFunRandomReal(spread, -spread));
+#else
         m.BuildRot(axis, MathFunRandomReal(m_pProperties->m_spread, -m_pProperties->m_spread));
+#endif
         m.Rotate(m_aimDir, MathFunRandomReal(0.0f, 3.1415927f));
         player = m_pHolder->AsPlayerObject();
         if (player != NULL) {
@@ -139,7 +146,11 @@ void CWeapon::FireBullet() {
                                                 origin, dir, m_pProperties->m_speed * m_speedScale,
                                                 (EClsnId)m_clsnId, m_power, m_pHolder);
         if (bullet == NULL) {
+#ifdef FRONTLINE_NATIVE
+            m_refireTime += (float)NativeRefireRate(this);
+#else
             m_refireTime += (float)m_pProperties->m_refireRate;
+#endif
             return;
         }
         if (m_pProperties->m_isProjectile == 0) {
@@ -218,7 +229,14 @@ void CWeapon::FireBullet() {
         AEMS_SendEvent(sound);
     }
     MakeNoise(m_pHolder, 0x34, m_pProperties->m_noise, 10);
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's player guns: their own rates, and a semi-automatic's pull
+    // is spent.
+    NativeWeaponFired(this);
+    m_refireTime += (float)NativeRefireRate(this);
+#else
     m_refireTime += (float)m_pProperties->m_refireRate;
+#endif
 }
 
 // Refill the clip from the reserve (all of it with infinite ammo).

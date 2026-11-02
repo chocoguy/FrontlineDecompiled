@@ -72,6 +72,8 @@ void GXInitLightSpot(GXLightObj* lt_obj, f32 cutoff, u32 spot_func);
 
 void GXInitTexObj(GXTexObj* obj, void* image, u16 width, u16 height, u32 format, u32 wrapS,
                   u32 wrapT, u8 mipmap);
+void GXInitTexObjWrapMode(GXTexObj* obj, u32 wrapS, u32 wrapT);
+void GXInitTexObjTlut(GXTexObj* obj, u32 tlutName);
 void GXInitTexObjCI(GXTexObj* obj, void* image, u16 width, u16 height, u32 format, u32 wrapS,
                     u32 wrapT, u8 mipmap, u32 tlutName);
 void GXInitTexObjLOD(GXTexObj* obj, u32 minFilt, u32 magFilt, f32 minLod, f32 maxLod, f32 lodBias,
@@ -98,6 +100,7 @@ void GXRestoreWriteGatherPipe(void);
 void GXGetVtxAttrFmt(u32 vtxfmt, u32 attr, u32* cnt, u32* type, u8* frac);
 void GXSetTevKColor(u32 id, GXColor color);
 void GXSetTevKColorSel(u32 stage, u32 sel);
+void GXSetTevKAlphaSel(u32 stage, u32 sel);
 void GXSetTevSwapMode(u32 stage, u32 ras_sel, u32 tex_sel);
 void GXSetTevSwapModeTable(u32 table, u32 red, u32 green, u32 blue, u32 alpha);
 void GXLoadTlut(GXTlutObj* obj, u32 name);

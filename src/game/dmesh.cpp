@@ -16,6 +16,7 @@
 #include "game/matrix.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/hooks.h"
+#include "native/render.h"
 #endif
 #include "game/offsetptr.h"
 #include "game/Screen.h"
@@ -95,6 +96,9 @@ void CPartBin::Link(CDmaTag* tag, CDmaPacket& packet) {
     GXSetZCompLoc(1);
     GXSetZMode(1, 3, 1);
     GXSetCullMode(0);
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin((m_flags & DMESHPART_WEAPON) ? NATIVE_BIN_VIEWMODEL : NATIVE_BIN_CHARACTER);
+#endif
 
     for (; tag != NULL; tag = tag->m_next) {
         GXGetProjectionv(proj);
@@ -184,6 +188,9 @@ void CPartBin::Link(CDmaTag* tag, CDmaPacket& packet) {
     for (int i = 0; i < 30; i += 3) {
         GXLoadNrmMtxImm(identity, i);
     }
+#ifdef FRONTLINE_NATIVE
+    NativeMeshBin(NATIVE_BIN_NONE);
+#endif
 }
 
 bool CDMRenderBin::IsUsed() {
@@ -411,6 +418,9 @@ void CDMesh::Init(bool weapon) {
 #endif
         for (u32 j = 0; j < part->m_numLists; j++) {
             offsetPtr(part->m_lists[j].data, base);
+#ifdef FRONTLINE_NATIVE
+            NativeMeshForget(part->m_lists[j].data);
+#endif
         }
         if (!(m_flags & DMESH_MORPH)) {
             if (prev != NULL) {

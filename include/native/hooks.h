@@ -42,6 +42,26 @@ int NativeHighFrameRate(void);
 // alike (so the fog looks the same, only farther out). 1 in Classic.
 float NativeDrawDistance(void);
 
+// Rewritten's Modern renderer: the world, props and characters are drawn
+// natively, with per-pixel lighting (native/render.h). 0 in Classic.
+int NativeModernRender(void);
+// Modern's corrected lighting: true directional lights for characters and
+// props, where the original's light them from the camera. 0 in Classic.
+int NativeCorrectedLighting(void);
+// Rewritten's blob shadows: the shadow under characters the game was
+// designed with, which the GameCube version leaves out. 0 in Classic.
+int NativeBlobShadows(void);
+
+// Rewritten's Unfair AI, from the setup screen: Hard's enemies get the
+// "unfair" profile (native/ai.h). 0 in Classic.
+int NativeUnfairAI(void);
+
+// Rewritten's Full Auto Springfield, from the app's Settings: the player's
+// Springfield fires for as long as the trigger is held, at an automatic's
+// rate (native/weapons.h). It can change at any time
+// (FRONTLINE_FULL_AUTO=0|1). 0 in Classic.
+int NativeFullAutoSpringfield(void);
+
 // The normal (unzoomed) view's half-angle in degrees: 35 in Classic (70
 // degrees across at 4:3), or Rewritten's field of view from the app's
 // Settings, which can change at any time (FRONTLINE_FOV=<degrees across>).

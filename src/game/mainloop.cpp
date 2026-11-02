@@ -6,6 +6,7 @@
 #include "native/ai.h"
 #include "native/corpses.h"
 #include "native/hooks.h"
+#include "native/shadows.h"
 #endif
 #include "game/AIFilter.h"
 #include "game/ConfigGC.h"
@@ -184,6 +185,9 @@ void LoadLevelSettings() {
     SetDirectionalLight(1, dir, color, settings, LS_LIGHT1);
     SetDirectionalLight(2, dir, color, settings, LS_LIGHT2);
     SetDirectionalLight(3, dir, color, settings, LS_LIGHT3);
+#ifdef FRONTLINE_NATIVE
+    NativeBlobShadowLevelStart();
+#endif
 }
 
 static inline CPlayerObject* NewPlayer() {

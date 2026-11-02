@@ -7,6 +7,7 @@
 #include "game/bsbifunc.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/weapons.h"
 #endif
 #include "game/AIDoodad.h"
 #include "game/AIFilter.h"
@@ -1139,7 +1140,11 @@ void BIFunc_PlayerGetWeaponRefireRate(int** sp, void* self) {
     CWeapon* weapon = ((ISceneNode*)self)->AsPlayerObject()->GetCurrentWeapon();
     s16 rate = 0;
     if (weapon != NULL) {
+#ifdef FRONTLINE_NATIVE
+        rate = NativeRefireRate(weapon);  // Rewritten's player guns
+#else
         rate = weapon->m_pProperties->m_refireRate;
+#endif
     }
     BIFPop(sp);
     BIFReturn(sp, rate);

@@ -52,6 +52,9 @@
 #include "game/MathFun.h"
 #include "game/Moh2.h"
 #include "game/gameconfig.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/weapons.h"
+#endif
 #include "math.h"
 #include "stdio.h"
 #include "string.h"
@@ -3475,6 +3478,10 @@ int CPlayerObject::BeginUpdate(float dt) {
 
     // Firing (and grenades: held to throw further, or cooked).
     float fire = InputValue(this, INPUT_FIRE);
+#ifdef FRONTLINE_NATIVE
+    // Rewritten: a semi-automatic fires once a trigger pull.
+    fire = NativeTriggerInput(this, fire);
+#endif
     if (m_grenadeHoldTime >= 0.0f && !m_hideWeapon) {
         m_grenadeHoldTime = m_grenadeHoldTime + dt;
         if (m_grenadeHoldTime > 120.0) {

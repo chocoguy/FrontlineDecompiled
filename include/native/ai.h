@@ -52,6 +52,15 @@ void NativeAIDirectorUpdate();
 // time since the last update (seconds), `dist` the distance to the target.
 void NativeAIAdjustAim(CAIObject* ai, float dt, float dist);
 
+// Unfair AI: whether an enemy soldier's shot leaves without the weapon's
+// spread (CWeapon::FireBullet).
+bool NativeAIPerfectShot(ISceneNode* shooter);
+
+// The damage of a hit (script event 0x2B) on `target` as Unfair AI's enemy
+// soldiers take it: a third, for three times the health. Other targets and
+// profiles keep it.
+int NativeAIDamageTaken(ISceneNode* target, int damage);
+
 // Whether a soldier should hold fire: a squadmate is in the line of fire.
 bool NativeAIHoldFire(CAIObject* ai, const CVector3& from, const CVector3& to);
 
