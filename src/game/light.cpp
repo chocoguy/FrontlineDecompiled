@@ -109,6 +109,21 @@ CLight* CLight::Create(void* info) {
     return g_AnimLightManager.Create((MOH_animatedLight_Struct*)info);
 }
 
+#ifdef FRONTLINE_NATIVE
+CLight* CLight::CreateFlash(MOH_animatedLight_Struct* info) {
+    if (!g_bReady) {
+        return NULL;
+    }
+    CInstancedAnimLight* light = AllocFromPool(g_AnimLightManager.m_instanced);
+    if (light == NULL) {
+        return NULL;
+    }
+    new (light) CInstancedAnimLight(info);
+    g_AnimLightManager.m_pScene->Add(*light);
+    return light;
+}
+#endif
+
 void CLight::Destroy() {}
 
 void CLight::MarkForDestruction(int arg) {

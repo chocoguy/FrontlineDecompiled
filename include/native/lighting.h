@@ -13,5 +13,15 @@ struct CLightDrawList;
 // the camera's eye space (native/render.h NativeSceneLights).
 void NativeGatherSceneLights(const CLightDrawList* lights, const CMatrix& worldToCamera);
 
+// Rewritten's flash lighting (NativeFlashLights), implemented in
+// FrontlineRewritten's game/native/render/flash_lights.cpp: a short-lived
+// point light where a gun fires (CWeapon::FireBullet: the muzzle and the
+// shot's direction) and where something explodes (CExplosion). They are the
+// game's own animated lights (CLight::CreateFlash), so the world, props and
+// characters take them as they take a level's.
+class CVector3;
+void NativeMuzzleFlashLight(const CVector3& muzzle, const CVector3& dir, bool player);
+void NativeExplosionLight(const CVector3& center, float radius);
+
 #endif  // FRONTLINE_NATIVE
 #endif  // _NATIVE_LIGHTING_H_

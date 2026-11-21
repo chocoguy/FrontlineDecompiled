@@ -7,6 +7,7 @@
 #include "game/AIObject.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/mods.h"
 #endif
 #include "game/AIFilter.h"
 #include "game/AISplinePath.h"
@@ -727,6 +728,13 @@ static inline void SetAttackerCount(CAIObject* obj, int count) {
 }
 
 CAIObject* CAIObject::SetTarget(CAIObject* target) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's mods: a target this AI ignores is none (scripts set
+    // targets too, as AIChooseTargetByID does).
+    if (NativeModIgnores(this, target)) {
+        target = NULL;
+    }
+#endif
     m_nonAITarget = 0;
     if (target == m_pTarget) {
         return m_pTarget;
@@ -2150,6 +2158,11 @@ void CAIObject::PropagateSoundToAllObjects(const CAIFilterSoundInfo& info, CAIOb
         if (info.m_sourceFilter == obj->m_pFilter) {
             continue;
         }
+#ifdef FRONTLINE_NATIVE
+        if (info.m_sourceFilter != NULL && NativeModIgnores(obj, info.m_sourceFilter->m_pAIObject)) {
+            continue;
+        }
+#endif
         float dy = obj->m_position.field_0x4 - info.m_position.field_0x4;
         float dx = obj->m_position.field_0x0 - info.m_position.field_0x0;
         float r = obj->m_hearingRadius * info.m_volume;
@@ -2188,6 +2201,9 @@ void CAIObject::PropagateSoundToAllObjects(const CAIFilterSoundInfo& info, CAIOb
 // Rewritten's AI (native/ai.h): `obj` alone hears a sound, with the event
 // data a heard sound has.
 void NativeAITellHeard(CAIObject* obj, const CAIFilterSoundInfo& info, int delay) {
+    if (info.m_sourceFilter != NULL && NativeModIgnores(obj, info.m_sourceFilter->m_pAIObject)) {
+        return;
+    }
     float dy = obj->m_position.field_0x4 - info.m_position.field_0x4;
     float dx = obj->m_position.field_0x0 - info.m_position.field_0x0;
     float dz = obj->m_position.field_0x8 - info.m_position.field_0x8;

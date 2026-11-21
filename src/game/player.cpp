@@ -53,6 +53,7 @@
 #include "game/Moh2.h"
 #include "game/gameconfig.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/mods.h"
 #include "native/weapons.h"
 #endif
 #include "math.h"
@@ -2341,6 +2342,9 @@ int CPlayerObject::Init() {
         g_pMGCrossHair = ::new (&g_pMGCrossHairMem) CSprite(ADDR_TO_PTR(char, res->fields[29].value), (CSprite::ESpriteLoadType)1, (ERenderPriority)0xA);
     }
     field_0x6F4 = g_pMGCrossHair;
+#ifdef FRONTLINE_NATIVE
+    NativeLoadRifleCrosshair();
+#endif
     if (m_pMuzzleFlashSprite == NULL) {
         m_pMuzzleFlashSprite = new CSprite("data\\bitmaps\\MuzzleFlash.gsh", (CSprite::ESpriteLoadType)1, (ERenderPriority)7);
     }
@@ -2646,6 +2650,11 @@ void CPlayerObject::Draw(CDrawContext& ctx) {
         } else if (m_onMG) {
             crosshair = NULL;
         }
+#ifdef FRONTLINE_NATIVE
+        if (crosshair == NULL && current != NULL) {
+            crosshair = NativeRifleCrosshair(weapon);
+        }
+#endif
         bool on;
         if (g_bInMultiplayerMode) {
             on = g_Shell.m_players[m_controllerPort].m_crosshair != 0;
@@ -3373,6 +3382,12 @@ int CPlayerObject::BeginUpdate(float dt) {
             }
         }
     }
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's Flying mod: flight replaces gravity and the jump.
+    if (NativeModPlayerFly(this, dt, grounded, jump)) {
+        jump = false;
+    }
+#endif
     if (m_pushed && !m_attached) {
         // An explosion: thrown, without control until landing.
         m_pushed = 0;

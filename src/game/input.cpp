@@ -7,6 +7,7 @@
 #include "ea/sys/pad.h"
 #ifdef FRONTLINE_NATIVE
 #include "game/GameMessage.h"
+#include "game/IStudioFuncs.h"
 #include "game/Moh2.h"
 #include "game/pumhandler.h"
 #include "game/uistypes.h"
@@ -84,6 +85,20 @@ void SetNativeAxis(CInputEvent* events, int ev, int value) {
 
 const NativeInput& NativeFrameInput(int dev) {
     return s_native[dev];
+}
+
+bool NativeEventHeld(int dev, int event) {
+    const CInputEvent& e = g_inputMgr.GetEvents(dev)[event];
+    // A press-only event keeps the button's own value in `prev`.
+    if (((e.flags & INPUTEVENT_PRESS) ? e.prev : e.value) != 0) {
+        return true;
+    }
+    for (u32 i = 0; i < sizeof(kPlayBindings) / sizeof(kPlayBindings[0]); i++) {
+        if (kPlayBindings[i].event == event && (s_native[dev].held & kPlayBindings[i].action) != 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void ApplyNativeInput(CInputManager* mgr, u32 dev, CInputEvent* events) {
@@ -170,6 +185,7 @@ void CInputManager::Update(float frames) {
         NativeTakeInput(dev, dev == 0 && Playing(), &s_native[dev]);
     }
     NativePromptsUpdate();
+    NativeExitGameUpdate();
 #endif
 
     for (u32 dev = 0; (int)dev < NUM_INPUT_DEVICES; dev++) {

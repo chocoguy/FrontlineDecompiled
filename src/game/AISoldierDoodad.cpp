@@ -1,6 +1,7 @@
 #include "game/AISoldierDoodad.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/mods.h"
 #endif
 
 #include "game/AIFilter.h"
@@ -84,6 +85,13 @@ void CAISoldierDoodad::FireAtCurrentTarget(float accuracy) {
     CAIFilterRealPosition target;
     filter->GetTargetGuessPosition(target);
     FinishReload(m_pSoldier);
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's mods: enemies that throw knives instead of shooting.
+    CWeapon* weapon = m_pSoldier->m_pWeapons[m_pSoldier->m_curWeapon];
+    if (NativeModHoldFire(filter->m_pAIObject, weapon != NULL && weapon->m_pProperties->m_isProjectile != 0)) {
+        return;
+    }
+#endif
 
     CMatrix emitter;
     m_pSoldier->GetBulletEmitterMatrix(emitter);
@@ -108,6 +116,11 @@ void CAISoldierDoodad::FireMMGAtCurrentTarget(CStaticObject* gun) {
     CAIFilterRealPosition target;
     filter->GetTargetGuessPosition(target);
     FinishReload(m_pSoldier);
+#ifdef FRONTLINE_NATIVE
+    if (NativeModHoldFire(filter->m_pAIObject, true)) {
+        return;
+    }
+#endif
 
     if (m_pSoldier->FireMMG(*(CVector3*)&target, gun)) {
         filter->m_pAIObject->m_flags |= 1;

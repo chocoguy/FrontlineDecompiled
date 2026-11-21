@@ -1,6 +1,7 @@
 #include "game/AISoldierObject.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/mods.h"
 #endif
 
 void* CAISoldierObject::operator new(unsigned long size, void* buffer) {
@@ -25,6 +26,7 @@ void CAISoldierObject::Update(float dt) {
     if (NativeAIOn()) {
         NativeAISoldierUpdate(this);
     }
+    NativeModSoldierUpdate(this);
 #endif
     if (UpdateReactionTime() && m_pTarget != NULL) {
         UpdateTargetPosition();
@@ -186,6 +188,11 @@ CAIObject* CAISoldierObject::ChooseTarget(CAIObject* list, float sightRange) {
         if (!IsEnemyTeam(field_0x14, obj->field_0x14) || (int)obj->m_status.m_vars[AISTATUS_HEALTH] <= 0) {
             continue;
         }
+#ifdef FRONTLINE_NATIVE
+        if (NativeModIgnores(this, obj)) {
+            continue;
+        }
+#endif
         float range = sightRange;
         if (obj->m_field_0x730) {
             range = sightRange * 0.5f;

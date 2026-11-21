@@ -1,6 +1,9 @@
 #include "game/AITankObject.h"
 
 #include "game/Moh2.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/mods.h"
+#endif
 
 CAITankObject::CAITankObject(void* gameObject) {
     m_pFilter = (CAIFilterObject*)gameObject;
@@ -115,6 +118,11 @@ void CAITankObject::SetupTargetMatchList(aifilter_target_mode, aistatus_match* l
 CAIObject* CAITankObject::ChooseTarget(CAIObject* list, float) {
     for (CAIObject* obj = list; obj != NULL; obj = obj->m_pNext) {
         if (obj != this && obj->field_0x14 != field_0x14) {
+#ifdef FRONTLINE_NATIVE
+            if (NativeModIgnores(this, obj)) {
+                continue;
+            }
+#endif
             SetTarget(obj);
             return obj;
         }

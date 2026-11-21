@@ -7,6 +7,7 @@
 #include "game/bsbifunc.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/mods.h"
 #include "native/weapons.h"
 #endif
 #include "game/AIDoodad.h"
@@ -1226,6 +1227,13 @@ static inline void PlayAnim(int** sp, CAnimObject* anim, bool locomotion, bool t
     int mode = BIFArg(sp, 1);
     int id = BIFArg(sp, 0);
     void* data = ADDR_TO_PTR(void, BIFArg(sp, 2));
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's mods: a soldier a mod is animating.
+    if (NativeModBlockAnimation(anim, id)) {
+        BIFPop(sp);
+        return;
+    }
+#endif
     anim->field_0x2458 = locomotion;
     anim->field_0x2459 = translate;
     if (anim->SetAnimationState(id, 1.0f, mode, data) == 0xFFFF0000) {
@@ -1265,6 +1273,7 @@ void BIFunc_RegisterTimerEvent(int** sp, void*) {
     if (NativeAIOn()) {
         delay = NativeAIScriptTimer(delay, BIFArg(sp, 1));
     }
+    delay = NativeModScriptTimer(delay, BIFArg(sp, 1));
     BSRegisterTimerEvent(delay, BIFArg(sp, 1), g_pBSObject, ADDR_TO_PTR(void, BIFArg(sp, 2)), (ETimerReplaceMethod)0);
 #else
     BSRegisterTimerEvent(BIFArg(sp, 0), BIFArg(sp, 1), g_pBSObject, ADDR_TO_PTR(void, BIFArg(sp, 2)), (ETimerReplaceMethod)0);
@@ -1328,6 +1337,7 @@ void BIFunc_GetRandomInteger(int** sp, void*) {
     if (NativeAIOn()) {
         value = NativeAIScriptRandom(lo, hi, value);
     }
+    value = NativeModScriptRandom(lo, hi, value);
 #endif
     BIFPop(sp);
     BIFReturn(sp, value);

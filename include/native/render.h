@@ -38,6 +38,17 @@ typedef struct {
 } NativePointLight;
 void NativeSceneLights(const NativePointLight* lights, int count);
 
+// The particle systems' scope: from the start of CParticleSystemManager::Link
+// (1) to its end (0). Everything drawn in between is particles (smoke, fire,
+// dust), which the platform counts (FRONTLINE_PERF) and may draw its own way.
+void NativeParticles(int on);
+
+// Rewritten's bicubic texture filtering is off from 1 to 0: Rewritten's blob
+// shadows read their textures only for a mask, over whole chunks of floor
+// once for each soldier standing on them, where nine lookups a texture
+// instead of one cost about 6 ms a frame at 4K.
+void NativePlainTextures(int on);
+
 // Saves the GX state, and puts it back as it was (Rewritten's blob shadows
 // draw with their own and leave the next bins what they'd have had).
 void NativeGxSaveState(void);

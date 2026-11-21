@@ -555,10 +555,16 @@ int main() {
     g_inputMgr.SetKeymap(0, g_config_keymap);
     if (!g_Shell.field_0x18EC) {
         RCMP_Initialize();
+#ifdef FRONTLINE_NATIVE
+        // Rewritten lets the EA logo and the title be skipped, like the intro.
+        const bool skippable = NativeGameMode() == NATIVE_MODE_REWRITTEN;
+#else
+        const bool skippable = false;
+#endif
         sprintf(path, "data\\Movies\\ealogo%s.mpc", g_Shell.Get_LanguageSuffix());
-        RCMP_PlayMovie(path, false);
+        RCMP_PlayMovie(path, skippable);
         sprintf(path, "data\\Movies\\title%s.mpc", g_Shell.Get_LanguageSuffix());
-        RCMP_PlayMovie(path, false);
+        RCMP_PlayMovie(path, skippable);
         sprintf(path, "data\\Movies\\intro%s.mpc", g_Shell.Get_LanguageSuffix());
         RCMP_PlayMovie(path, true);
         RCMP_Shutdown();

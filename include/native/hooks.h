@@ -51,6 +51,9 @@ int NativeCorrectedLighting(void);
 // Rewritten's blob shadows: the shadow under characters the game was
 // designed with, which the GameCube version leaves out. 0 in Classic.
 int NativeBlobShadows(void);
+// Rewritten's flash lighting: gunfire and explosions light what's around
+// them for a moment (native/lighting.h). 0 in Classic.
+int NativeFlashLights(void);
 
 // Rewritten's Unfair AI, from the setup screen: Hard's enemies get the
 // "unfair" profile (native/ai.h). 0 in Classic.
@@ -184,6 +187,12 @@ const char* NativeKeyLabel(int label);
 // (at most `size` - 1 characters) and returns 1, or returns 0 if `text`
 // names no button.
 int NativeKeyboardPrompt(const char* text, char* out, int size);
+
+// Exit Game, back to the app's setup screen: whether the app offers it, and
+// the game saying each frame whether its main menu is up, where B asks for it
+// (FrontlineRewritten's game/native/exit_game.cpp draws the hint).
+int NativeExitGameOffered(void);
+void NativeAtExitMenu(int yes);
 
 // Menu button icons for the keyboard, in place of the controller's.
 enum {

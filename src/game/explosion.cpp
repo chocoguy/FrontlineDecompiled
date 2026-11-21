@@ -23,6 +23,10 @@
 #include "game/input.h"
 #include "game/ShellMenu.h"
 #include "stdlib.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/hooks.h"
+#include "native/lighting.h"
+#endif
 
 // Does the world block the line from `from` to `to`?
 static inline bool LineBlocked(const CVector3& from, const CVector3& to) {
@@ -269,6 +273,11 @@ CExplosion::CExplosion(CScene& scene, CVector3 center, float radius, float loudn
     m_pSource = source;
     m_fromScript = fromScript;
     MakeNoise(NULL, NULL, center, 0x34, 6.0 * loudness, true, 5);
+#ifdef FRONTLINE_NATIVE
+    if (NativeFlashLights()) {
+        NativeExplosionLight(center, radius);
+    }
+#endif
     scene.VisitAllNodesInVolume(*this, m_sphere, (ISceneNode::EVolumeType)0, true);
     if (scene.m_world != NULL) {
         scene.m_world->HandleExplosion(*this);

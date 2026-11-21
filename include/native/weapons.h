@@ -10,12 +10,18 @@
 // bolt action, a faster one, unless Full Auto (NativeFullAutoSpringfield in
 // native/hooks.h) is on. Enemies' and allies' weapons, and multiplayer, are
 // left as they were.
+//
+// The scoped rifles (the Springfield and the Gewehr 43) have no crosshair in
+// the level data, only their scope overlay, so the HUD draws none until they
+// zoom in. In Rewritten they borrow the other guns' crosshair (crosshair1.gsh,
+// in every level), shown when the others' are.
 #ifndef _NATIVE_WEAPONS_H_
 #define _NATIVE_WEAPONS_H_
 
 #ifdef FRONTLINE_NATIVE
 
 class CPlayerObject;
+class CSprite;
 class CWeapon;
 
 // Frames between `weapon`'s shots (FireBullet; PlayerGetWeaponRefireRate,
@@ -28,6 +34,14 @@ void NativeWeaponFired(const CWeapon* weapon);
 // CPlayerObject's firing, each frame: the fire input to act on. A
 // semi-automatic's held trigger reads as released once it has fired.
 float NativeTriggerInput(const CPlayerObject* player, float fire);
+
+// CPlayerObject::Init, with the mounted gun's crosshair: loads the scoped
+// rifles' crosshair from the level, once.
+void NativeLoadRifleCrosshair(void);
+
+// The HUD's crosshair for `weapon`, which has none of its own: the borrowed
+// one for a scoped rifle in Rewritten, else null.
+CSprite* NativeRifleCrosshair(const CWeapon* weapon);
 
 #endif
 

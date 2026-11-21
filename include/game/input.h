@@ -60,5 +60,10 @@ extern KEYMAP g_config_keymap[];  // per-port keymaps, 0x104 bytes apart (KEYMAP
 // This frame's keyboard and mouse input on controller `dev` (mouse look, for
 // the player; the actions are already in the input events).
 const NativeInput& NativeFrameInput(int dev);
+
+// Whether input event `event` is held now on controller `dev`, by the pad
+// or the keyboard. For a press-only event (INPUTEVENT_PRESS, as Jump and
+// Crouch), whose value is 1 only on the frame it's pressed.
+bool NativeEventHeld(int dev, int event);
 #endif
 #endif

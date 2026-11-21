@@ -143,6 +143,11 @@ public:
     // Ids are u32, not unsigned long: natively a script's int id with the top
     // bit set would sign-extend to 64 bits and never match.
     static CLight* Create(u32);  // 0x80078648
+#ifdef FRONTLINE_NATIVE
+    // An instanced light playing `info`, which needn't be in the level's
+    // table (Rewritten's flash lighting); NULL when the pool is full.
+    static CLight* CreateFlash(MOH_animatedLight_Struct* info);
+#endif
     static void Register(void*, int);  // 0x80078674
     static void ResetClass();  // 0x80078688
     static void InitClass(CScene*);  // 0x800787D4

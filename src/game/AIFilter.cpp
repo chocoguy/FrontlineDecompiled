@@ -8,6 +8,7 @@
 #include "game/AIFilter.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/mods.h"
 #endif
 #include "game/AIObject.h"
 #include "game/AIPlayerDoodad.h"
@@ -343,6 +344,11 @@ CCoverPoint* CAIFilterGlobal::GetClosestUsableCoverPoint(const _PropBSPLeaf* lea
                                                          COVERPOINT_WALK_MODE* walkMode, COVERPOINT_TYPE* type,
                                                          CAIFilterRealPosition* approach, float maxDistSq,
                                                          CAIObject* ai) const {
+#ifdef FRONTLINE_NATIVE
+    if (NativeModNoCover(ai)) {
+        return NULL;
+    }
+#endif
     u8 team = AITeam(ai);
     int i = 0;
     // (The original starts with the level's first cover point, then goes on
@@ -395,6 +401,10 @@ CCoverPoint* CAIFilterGlobal::ChooseCoverPointByType(const _PropBSPLeaf* leaf, c
                                                      const CAIFilterRealPosition* threat, ECoverPointSelectionType type,
                                                      float maxDistSq, float maxThreatDistSq, CAIObject* ai) const {
 #ifdef FRONTLINE_NATIVE
+    // Rewritten's mods: soldiers that take no cover.
+    if (NativeModNoCover(ai)) {
+        return NULL;
+    }
     // Rewritten: the same rules pick the candidates, a score the winner.
     if (NativeAIOn() && ai != NULL) {
         return NativeAIChooseCover(pos, threat, (int)type, maxDistSq, maxThreatDistSq, ai);

@@ -2,6 +2,8 @@
 #include "game/weapon.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/hooks.h"
+#include "native/lighting.h"
 #include "native/weapons.h"
 #endif
 #include "game/bulletfactory.h"
@@ -165,6 +167,11 @@ void CWeapon::FireBullet() {
     if (!g_cheats.field_0x1) {
         m_clipAmmo--;
     }
+#ifdef FRONTLINE_NATIVE
+    if (NativeFlashLights() && m_muzzleFlash && m_pMuzzleFlash != NULL) {
+        NativeMuzzleFlashLight(m_aimOrigin, m_aimDir, player != NULL);
+    }
+#endif
     m_fired = true;
 
     int sound[8];
