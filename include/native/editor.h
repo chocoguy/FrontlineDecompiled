@@ -67,6 +67,38 @@ typedef struct {
     float light[3];            // its first directional light's
 } NativeEditorVolume;
 
+// Rewritten's iron sights for the gun in the player's hand
+// (native/ironsights.h): its sight entry, which the Viewmodel panel tunes,
+// and where its drawn sights land.
+enum {
+    NATIVE_EDITOR_SIGHT_IRON,      // aims down its sights
+    NATIVE_EDITOR_SIGHT_OVERLAY,   // rises, then the original overlay
+    NATIVE_EDITOR_SIGHT_FALLBACK,  // the original zoom
+};
+typedef struct NativeEditorSights {
+    int valid;                 // a gun with a sight entry is in hand
+    int weaponType;            // EWeaponTypes
+    int mode;                  // NATIVE_EDITOR_SIGHT_*
+    char name[32];             // the gun's name ("M1 Garand")
+    char joint[16];            // the joint the points are in
+    float rear[3], front[3];   // the sight points, in the joint's space (metres)
+    float up[3];               // the gun's up, in the joint's space
+    float relief;              // the eye's distance behind the rear sight
+    float raiseTime;           // seconds from the hip to the sights
+    float lag;                 // seconds the correction takes to follow the pose
+    float animDamp;            // 0..1: how much of the animation's motion is held still
+    float nearClip;            // metres: the near clip while raised (0: the original's)
+    float raise;               // 0 at the hip, 1 on the sights
+    int acting;                // iron sights act now (the setting, and the mode)
+    int drawn;                 // the points below are this frame's
+    float rearNdc[2], frontNdc[2];  // where the drawn sights land, -1..1 (y up)
+} NativeEditorSights;
+
+// The Viewmodel panel's switches (NativeEditorSightsFlags).
+enum {
+    NATIVE_EDITOR_SIGHTS_HOLD = 2,  // the gun stays raised, as if aiming
+};
+
 // One drawn frame: the camera it was drawn with, the game's own camera, and
 // the level's objects.
 typedef struct {
@@ -108,6 +140,7 @@ typedef struct {
     NativeEditorPlaced placed[NATIVE_EDITOR_MAX_PLACED];
     int numLive;
     NativeEditorLive live[NATIVE_EDITOR_MAX_LIVE];
+    NativeEditorSights sights;
 } NativeEditorFrame;
 
 // Platform hooks (platform/src/editor/editor.mm).
@@ -125,6 +158,12 @@ void NativeEditorPublish(void);
 // Lighting the editor wants shown now (its live preview), once: 1 and *out,
 // or 0. On the game thread.
 int NativeEditorTakeLighting(NativeLevelLighting* out);
+
+// A sight entry the Viewmodel panel wants used now, once: 1 and *out, or 0.
+// On the game thread.
+int NativeEditorTakeSights(NativeEditorSights* out);
+// The Viewmodel panel's NATIVE_EDITOR_SIGHTS_* switches (any thread).
+int NativeEditorSightsFlags(void);
 
 // Game hooks (game/native/editor_view.cpp), around the single player's
 // g_scene.Draw in GameLoop (Moh2.cpp).

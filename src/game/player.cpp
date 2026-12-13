@@ -53,6 +53,7 @@
 #include "game/Moh2.h"
 #include "game/gameconfig.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/ironsights.h"
 #include "native/mods.h"
 #include "native/weapons.h"
 #endif
@@ -2638,7 +2639,13 @@ void CPlayerObject::Draw(CDrawContext& ctx) {
     }
     bool scope = false;
     m_scopeView = 0;
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's iron sights: a scope's overlay waits for the gun to rise.
+    if (NativeSightOverlay(current, m_zoomed) && weapon != NULL && current != NULL &&
+        (!weapon->m_bReloading || weapon->m_reserveAmmo == 0)) {
+#else
     if (m_zoomed && weapon != NULL && current != NULL && (!weapon->m_bReloading || weapon->m_reserveAmmo == 0)) {
+#endif
         int mode = g_cheats.field_0x2 ? 3 : current->m_hideMode;
         m_scopeView = mode == 3;
         scope = current->m_pSprite0 != NULL;
@@ -2661,7 +2668,13 @@ void CPlayerObject::Draw(CDrawContext& ctx) {
         } else {
             on = (u8)g_Shell.GetCrosshairStatus() != 0;
         }
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's iron sights take the crosshair's place while raised.
+        bool shown = NativeSightCrosshair(this, m_zoomed, on) != 0;
+        if (crosshair != NULL && !m_dead && !weapon->m_bReloading && !m_hideWeapon && shown) {
+#else
         if (crosshair != NULL && !m_dead && !weapon->m_bReloading && !m_hideWeapon && (m_zoomed || on)) {
+#endif
             int w = g_pScreen->GetWidth();
             int h = g_pScreen->GetHeight();
             int x = (float)w * ((g_viewport.m_left + g_viewport.m_right) * 0.5f);
@@ -3036,6 +3049,10 @@ int CPlayerObject::BeginUpdate(float dt) {
     } else {
         TransitionFOV(NORMAL_FOV, 140.0f);
     }
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's iron sights: the view zooms as the gun rises.
+    NativeAimView(this);
+#endif
     m_wasZoomed = m_zoomed;
     int zoomInput = g_inputMgr.GetValue(m_controllerPort, INPUT_ZOOM);
     if (GetCurrentPlayerWeapon() != NULL && (g_cheats.field_0x2 ? 3 : GetCurrentPlayerWeapon()->m_hideMode) != 0 &&

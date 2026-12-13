@@ -75,6 +75,12 @@ int NativeUnfairAI(void);
 // (FRONTLINE_FULL_AUTO=0|1). 0 in Classic.
 int NativeFullAutoSpringfield(void);
 
+// Rewritten's iron sights, from the app's Settings (on unless turned off):
+// aiming raises the gun to the eye and looks down its sights instead of
+// zooming on the crosshair (native/ironsights.h). It can change at any time
+// (FRONTLINE_IRON_SIGHTS=0|1). 0 in Classic.
+int NativeIronSights(void);
+
 // The normal (unzoomed) view's half-angle in degrees: 35 in Classic (70
 // degrees across at 4:3), or Rewritten's field of view from the app's
 // Settings, which can change at any time (FRONTLINE_FOV=<degrees across>).

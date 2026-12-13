@@ -21,6 +21,9 @@
 #include "game/Moh2.h"
 #include "game/toilet.h"
 #include "game/texpack.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/ironsights.h"
+#endif
 #include "math.h"
 #include "string.h"
 
@@ -227,13 +230,30 @@ void CPlayerWeaponObject::Draw(CDrawContext& ctx) {
     } else {
         fov = m_fovScale * (0.017453292f * DEFAULT_FOV);
     }
+#ifdef FRONTLINE_NATIVE
+    // Iron sights: raised, the gun keeps its hip view while the world zooms.
+    fov = NativeSightWeaponFov(this, fov);
+#endif
 
     if ((u8)m_pWeapon->GetMuzzleFlashStatus() && !m_pPlayer->m_scopeView && !g_cheats.field_0xB) {
         // The flash sprite, centred on the projected "Fire" point.
         float left = (float)g_screen.GetWidth() * g_viewport.m_left;
         float top = (float)g_screen.GetHeight() * g_viewport.m_top;
         CVector4 clip;
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's iron sights draw the raised gun with its own view, not
+        // the zoomed scene's, so the flash goes where that view puts the muzzle.
+        CMatrix flashProj;
+        flashProj = g_Cam2clip;
+        if (NativeSightRaised(this) > 0.0f && g_NumPlayers != 2) {
+            const CCamera* view = (const CCamera*)ctx.m_pCamera;
+            flashProj.Perspective(tan(fov) * g_nativeWideScale, tan(fov * CCamera::ASPECT_4x3),
+                                  g_fNearMultiplier * view->m_near, view->m_far);
+        }
+        flashProj.Transform(clip, m_flashPos);
+#else
         g_Cam2clip.Transform(clip, m_flashPos);
+#endif
         clip.x = clip.x / m_flashPos.z;
         clip.y = clip.y / m_flashPos.z;
 #ifdef FRONTLINE_NATIVE
@@ -250,6 +270,9 @@ void CPlayerWeaponObject::Draw(CDrawContext& ctx) {
         float cx = (4.0f + (320.0f + clip.x)) * g_viewport.m_width + left;
         float cy = (224.0f + sy) * g_viewport.m_height + top;
         float size = m_flashScale;
+#ifdef FRONTLINE_NATIVE
+        size *= NativeSightFlashScale(this);  // smaller in front of the raised sights
+#endif
         if (g_bInMultiplayerMode) {
             size *= 0.5f;
         }
@@ -281,13 +304,20 @@ void CPlayerWeaponObject::Draw(CDrawContext& ctx) {
     }
 
     const CCamera* camera = (const CCamera*)ctx.m_pCamera;
+#ifdef FRONTLINE_NATIVE
+    float sightTanX = 0.0f;
+    float sightTanY = 0.0f;
+#endif
     if (g_NumPlayers != 2) {
         float far = camera->m_far;
         float near = camera->m_near;
         float y = tan(fov * CCamera::ASPECT_4x3);
 #ifdef FRONTLINE_NATIVE
         // Widescreen: as wide as the view (CCamera::SetPerspective).
-        proj.Perspective(tan(fov) * g_nativeWideScale, y, g_fNearMultiplier * near, far);
+        // Iron sights: raised, a gun can clip what's nearest the eye (an arm).
+        proj.Perspective(tan(fov) * g_nativeWideScale, y, NativeSightWeaponNear(this, g_fNearMultiplier * near), far);
+        sightTanX = tan(fov) * g_nativeWideScale;
+        sightTanY = y;
 #else
         proj.Perspective(tan(fov), y, g_fNearMultiplier * near, far);
 #endif
@@ -302,6 +332,9 @@ void CPlayerWeaponObject::Draw(CDrawContext& ctx) {
     ctx.m_ViewProj.Multiply(*ctx.m_pView, *ctx.m_pProj);
     ctx.m_pWorld = &m_tm;
     m_anim.UpdateSkeletonMatrices(m_bones, NULL, NULL);
+#ifdef FRONTLINE_NATIVE
+    NativeSightDrawCheck(this, sightTanX, sightTanY);
+#endif
     bool draw = true;
     // (The scale and the word after it are saved as two doubles.)
     f64 savedScale0 = ((f64*)ctx.m_scale)[0];
@@ -309,7 +342,12 @@ void CPlayerWeaponObject::Draw(CDrawContext& ctx) {
     ctx.m_scale[0] = m_scale.x;
     ctx.m_scale[1] = m_scale.y;
     ctx.m_scale[2] = m_scale.z;
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's iron sights: drawn while it rises to its overlay.
+    if (NativeSightOverlay(this, m_pPlayer->m_zoomed)) {
+#else
     if (m_pPlayer->m_zoomed) {
+#endif
         int mode = g_cheats.field_0x2 ? 3 : m_hideMode;
         if (mode == 3) {
             if (!m_pWeapon->m_bReloading || m_pWeapon->m_reserveAmmo == 0) {
@@ -349,6 +387,10 @@ int CPlayerWeaponObject::BeginUpdate(float dt) {
         RETURN_NOTHING;
     }
     UpdateAnimation(dt);
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's iron sights: raise or lower the gun.
+    NativeSightUpdate(this, dt);
+#endif
     if (m_pPlayer->m_hideWeapon) {
         RETURN_NOTHING;
     }
@@ -360,6 +402,9 @@ int CPlayerWeaponObject::BeginUpdate(float dt) {
     m_flashSpin = 0.0f;
     m_flashSpin = MathFunRandomReal(0.0f, 6.28f * dt);
     float scale = m_flashScale;
+#ifdef FRONTLINE_NATIVE
+    scale *= NativeSightFlashScale(this);  // smaller in front of the raised sights
+#endif
     if (m_pMuzzleFlash == NULL) {
         RETURN_NOTHING;
     }
@@ -403,6 +448,11 @@ void CPlayerWeaponObject::UpdateWeaponTransforms() {
     local.RotateX(m_pitch + m_pPlayer->field_0x44C);
     local.RotateY(m_yaw);
     local.RotateZ(m_roll + m_pPlayer->field_0x450);
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's iron sights: turned and moved onto the eye's axis, as far
+    // as the gun is raised.
+    NativeSightLocal(this, &local);
+#endif
     m_tm.Multiply(local, m_tm);
     m_inView = m_pPlayer->m_zoomed;
     CCamera* camera = &m_pPlayer->m_camera;
