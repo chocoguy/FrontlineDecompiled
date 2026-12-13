@@ -81,6 +81,13 @@ int NativeFullAutoSpringfield(void);
 // (FRONTLINE_IRON_SIGHTS=0|1). 0 in Classic.
 int NativeIronSights(void);
 
+// Rewritten's regenerating health, from the app's Settings (on unless turned
+// off): the player's health refills after a while without damage, and
+// health pickups are gone (native/health.h). It can change at any time
+// (FRONTLINE_REGEN_HEALTH=0|1). 0 in Classic; the game also keeps it out of
+// multiplayer.
+int NativeRegenHealth(void);
+
 // The normal (unzoomed) view's half-angle in degrees: 35 in Classic (70
 // degrees across at 4:3), or Rewritten's field of view from the app's
 // Settings, which can change at any time (FRONTLINE_FOV=<degrees across>).

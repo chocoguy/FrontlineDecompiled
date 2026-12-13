@@ -7,6 +7,7 @@
 #include "game/bsbifunc.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/health.h"
 #include "native/mods.h"
 #include "native/weapons.h"
 #endif
@@ -1403,6 +1404,14 @@ void BIFunc_DestroySubHierObject(int** sp, void* self) {
 // Creates object `index` of the running object's trigger. Particle (9) and
 // light (14) creators return the object itself, others a script object.
 void BIFunc_CreateChild(int** sp, void*) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's regenerating health: no placed health packs.
+    if (NativeSkipHealthChild(g_pBSObject)) {
+        BIFPop(sp);
+        BIFReturn(sp, 0);
+        return;
+    }
+#endif
     TriggerObject_struct* trigger = g_pBSObject->m_trigger;
     int result = 0;
     int type = trigger->m_data->m_type;

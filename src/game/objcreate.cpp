@@ -47,6 +47,7 @@
 #include "string.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/corpses.h"
+#include "native/health.h"
 #include "native/limits.h"
 #endif
 
@@ -407,6 +408,10 @@ BSGO_Player* CreatePlayer(TriggerObject_struct* trigger, int index) {
     } else {
         health = maxHealth;
     }
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's regenerating health: every stage starts full.
+    health = NativeStartHealth(health, maxHealth);
+#endif
     go->m_scriptData[0] = health;
     CreateBSObject(ChildScript(data), &go->m_object, go, trigger, (void**)&go->m_scriptData[3]);
     player->SetScript(go->m_object);
@@ -880,6 +885,12 @@ void* HitDumpObject(CStaticObject* obj, int* value, int* crc, EDumpType* type, i
 // It can be picked up if the player needs it; the oldest pickup makes room
 // when 25 exist.
 CStaticObject* CreateDumpObject(const CVector3& pos, const CQuaternion& orientation, int crc, int value) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's regenerating health: enemies and crates drop no health.
+    if (NativeSkipDumpObject(crc)) {
+        return NULL;
+    }
+#endif
     CStaticObject* obj = CStaticObjectFactory::AllocateStaticObject(crc, -1);
     if (obj == NULL) {
         DebugMsg("\nERROR: Unable to create DumpObject type 0x%x.\n  CRP might not be in level file.\n", crc);

@@ -53,6 +53,7 @@
 #include "game/Moh2.h"
 #include "game/gameconfig.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/health.h"
 #include "native/ironsights.h"
 #include "native/mods.h"
 #include "native/weapons.h"
@@ -2960,6 +2961,10 @@ static float osc_dist = 0.006f;
 // and falling damage, explosion pushes, recoil, the eye matrix, script
 // events and sounds.
 int CPlayerObject::BeginUpdate(float dt) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's regenerating health.
+    NativeHealthUpdate(this, dt);
+#endif
     for (int i = 0; i < NUM_WEAPONS; i++) {
         if (m_weapons[i] != NULL) {
             m_weapons[i]->m_lightVolumes.Update(dt);

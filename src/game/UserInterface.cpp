@@ -20,6 +20,9 @@
 #include "game/BSGO_Basic.h"
 #include "game/MathFun.h"
 #include "ea/sys/font.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/health.h"
+#endif
 #include "math.h"
 #include "stdio.h"
 #include "string.h"
@@ -1176,6 +1179,8 @@ void UserInterface::Draw(float dt) {
             }
         } else {
 #ifdef FRONTLINE_NATIVE
+            // Rewritten's regenerating health: the red damage vignette.
+            NativeDamageVignette(player);
             // Widescreen: the ammo and weapon name out at the right edge, the
             // compass at the left, no further out than at 16:9.
             float shift = g_nativeWideMargin < 104.0f ? g_nativeWideMargin : 104.0f;

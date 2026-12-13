@@ -5,6 +5,7 @@
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
 #include "native/corpses.h"
+#include "native/health.h"
 #include "native/hooks.h"
 #include "native/limits.h"
 #include "native/overlay.h"
@@ -225,6 +226,7 @@ void Gameloop_Init(GameloopProgressFn progress, CSprite*, CSprite* sprite) {
 #ifdef FRONTLINE_NATIVE
     NativeAILevelStart(g_Shell.Get_currentDifficulty(), g_bInMultiplayerMode);
     NativeCorpsesLevelStart(g_bInMultiplayerMode);
+    NativeHealthLevelStart(g_Shell.Get_currentDifficulty(), g_bInMultiplayerMode);
 #endif
     if (g_bInMultiplayerMode) {
         g_cheats.m_invincible = 0;
