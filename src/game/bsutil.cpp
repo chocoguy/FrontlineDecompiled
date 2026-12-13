@@ -20,6 +20,9 @@
 #include "game/toilet.h"
 #include "ea/real.h"
 #include "string.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/limits.h"
+#endif
 
 // Pools for script object instances (threads and locals), smallest first.
 #define BSUTIL_NUM_POOLS 3
@@ -120,6 +123,10 @@ void BSUtilShutdownScriptingSystem() {
 // 8-byte aligned, for the threads' pointers.
 #define BS_POOL_SIZE(size) GC_SIZE(size, (size) * (int)sizeof(BSMachineThread_struct) / 0x20)
 #define BS_POOL_ALIGN GC_SIZE(0, 8)
+// Elements in each pool (natively more: native/limits.h).
+#define SCRIPT_POOL_SMALL GC_SIZE(800, NATIVE_SCRIPT_POOL_SMALL)
+#define SCRIPT_POOL_MEDIUM GC_SIZE(50, NATIVE_SCRIPT_POOL_MEDIUM)
+#define SCRIPT_POOL_LARGE GC_SIZE(30, NATIVE_SCRIPT_POOL_LARGE)
 
 static inline void InitPool(BSUtilObjectInstanceMemoryAllocator& pool, int elementSize, int count) {
     void* memory = BSUtilGetMemory(pool.ComputeNeededSize(BS_POOL_SIZE(elementSize), count, BS_POOL_ALIGN), 0);
@@ -140,6 +147,9 @@ void BSUtilInitScriptingSystem(bool reset) {
     if (g_iBSMessageRegistrationListSize <= 0) {
         g_iBSMessageRegistrationListSize = 0xC80;
     }
+#ifdef FRONTLINE_NATIVE
+    g_iBSMessageRegistrationListSize *= NATIVE_SCRIPT_SCALE;  // native/limits.h
+#endif
     int size = Align16(BSEventGetMemoryRequirements());
     size += Align16(BSFileGetMemoryRequirements());
     size += Align16(BSMachineGetMemoryRequirements());
@@ -151,16 +161,17 @@ void BSUtilInitScriptingSystem(bool reset) {
     g_memOffset = 0;
     // (The three instance pools below take 0x25EE0 bytes.)
 #ifdef FRONTLINE_NATIVE
-    g_memSize = size + PoolNeededSize(0x90, 800) + PoolNeededSize(0x114, 50) + PoolNeededSize(0x2F8, 30);
+    g_memSize = size + PoolNeededSize(0x90, SCRIPT_POOL_SMALL) + PoolNeededSize(0x114, SCRIPT_POOL_MEDIUM) +
+                PoolNeededSize(0x2F8, SCRIPT_POOL_LARGE);
 #else
     g_memSize = size + 0x25EE0;
 #endif
     if (!reset) {
         g_pScriptMemory = (u8*)DWI_allocalign("Script memory", g_memSize, 0x10, 0x400);
     }
-    InitPool(g_pMemAllocators[0], 0x90, 800);
-    InitPool(g_pMemAllocators[1], 0x114, 50);
-    InitPool(g_pMemAllocators[2], 0x2F8, 30);
+    InitPool(g_pMemAllocators[0], 0x90, SCRIPT_POOL_SMALL);
+    InitPool(g_pMemAllocators[1], 0x114, SCRIPT_POOL_MEDIUM);
+    InitPool(g_pMemAllocators[2], 0x2F8, SCRIPT_POOL_LARGE);
 
     BSClass_struct* classes = g_pcClassList;
     DebugMsg("INIT:  BSFile\n");
@@ -255,3 +266,15 @@ int BSUtilObjectInstanceMemoryAllocator::ComputeNeededSize(int elementSize, int 
     int total = count * ElementStride(elementSize, align);
     return total + 0x10 - (total & 0xF);
 }
+
+#ifdef FRONTLINE_NATIVE
+// For the level editor's Limits panel (native/limits.h).
+extern "C" int NativeScriptPoolUse(int pool, int* capacity) {
+    if (pool < 0 || pool >= BSUTIL_NUM_POOLS) {
+        *capacity = 0;
+        return 0;
+    }
+    *capacity = g_pMemAllocators[pool].m_maxElements;
+    return g_pMemAllocators[pool].m_numUsed;
+}
+#endif

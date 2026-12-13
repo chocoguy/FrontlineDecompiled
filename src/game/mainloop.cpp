@@ -6,6 +6,8 @@
 #include "native/ai.h"
 #include "native/corpses.h"
 #include "native/hooks.h"
+#include "native/limits.h"
+#include "native/overlay.h"
 #include "native/shadows.h"
 #endif
 #include "game/AIFilter.h"
@@ -133,6 +135,9 @@ static inline void GetMissionAndStage(int& mission, int& stage) {
 void LoadLevelSettings() {
     LevelFileContentsStruct_* settings =
         TLT_FindNextResourceByType((TLTResourceID)0xD, NULL);
+#ifdef FRONTLINE_NATIVE
+    NativeApplyLevelSettings(settings);  // Rewritten: the level overlay's lighting (day/night)
+#endif
     float nearPlane = SettingF(settings, LS_NEAR);
     float farPlane = SettingF(settings, LS_FAR);
 #ifdef FRONTLINE_NATIVE
@@ -273,8 +278,9 @@ void Gameloop_Init(GameloopProgressFn progress, CSprite*, CSprite* sprite) {
         g_AnimObjFactory.Init(0x34, NULL);
     } else {
 #ifdef FRONTLINE_NATIVE
-        // With room for the bodies Rewritten keeps (native/corpses.h).
-        g_AnimObjFactory.Init(0x1A + NativeCorpseSlots(), NULL);
+        // With room for the bodies Rewritten keeps (native/corpses.h), and for
+        // more soldiers than the GameCube's 25 (native/limits.h).
+        g_AnimObjFactory.Init(0x1A + (NATIVE_MAX_ACTORS - 25) + NativeCorpseSlots(), NULL);
 #else
         g_AnimObjFactory.Init(0x1A, NULL);
 #endif

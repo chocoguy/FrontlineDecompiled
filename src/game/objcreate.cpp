@@ -47,11 +47,14 @@
 #include "string.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/corpses.h"
+#include "native/limits.h"
 #endif
 
 // Pools.
 #define POOL_DESTRUCTABLES 0  // BSGO_Destructable, 200
-#define POOL_ACTORS 1         // BSGO_Soldier / BSGO_Tank, 25
+#define POOL_ACTORS 1         // BSGO_Soldier / BSGO_Tank, ACTOR_POOL_SIZE
+// Live soldiers and tanks at once (natively more: native/limits.h).
+#define ACTOR_POOL_SIZE GC_SIZE(25, NATIVE_MAX_ACTORS)
 
 static BSUtilObjectInstanceMemoryAllocator g_pObjectAllocators[2];
 static BSUtilObjectInstanceMemoryAllocator g_pVolumeAllocator;          // boxes and spheres
@@ -89,6 +92,9 @@ BSGO_Basic* g_pGermanList;
 BSGO_Basic* g_pTankList;
 int g_numActiveSoldiers;
 int g_maxActiveSoldiers;
+#ifdef FRONTLINE_NATIVE
+static int s_levelMaxActiveSoldiers;  // the level's own, before an overlay
+#endif
 static float g_fDumpObjectCollisionRadius;
 int g_iNumberOfEnemiesSpawned;
 
@@ -1103,6 +1109,10 @@ void ShutdownObjectCreators() {
 #define VOLUME_SLOT_SIZE GC_SIZE(0x50, sizeof(CVolSphere) > sizeof(CVolBox) ? sizeof(CVolSphere) : sizeof(CVolBox))
 #define ENVMOD_SLOT_SIZE GC_SIZE(0x80, sizeof(CCollisionVolume))
 #define ANIMVOLUME_SLOT_SIZE GC_SIZE(0x7C0, sizeof(CAnimatedVolume))
+// Each soldier takes two animated volumes (its hit and world spheres) and a
+// box: natively room for every actor native/limits.h allows.
+#define ANIMVOLUME_POOL_SIZE GC_SIZE(50, 50 + 2 * NATIVE_MAX_ACTORS)
+#define VOLUME_POOL_SIZE GC_SIZE(450, 450 + 2 * NATIVE_MAX_ACTORS)
 
 static inline int Align16(int size) {
     return size + ((0x10 - (size & 0xF)) & 0xF);
@@ -1110,10 +1120,10 @@ static inline int Align16(int size) {
 
 static inline int PoolSizes() {
     int size = g_pObjectAllocators[POOL_DESTRUCTABLES].ComputeNeededSize(sizeof(BSGO_Destructable), 200, 0);
-    size = Align16(size + g_pObjectAllocators[POOL_ACTORS].ComputeNeededSize(sizeof(BSGO_Soldier), 25, 0));
-    size = Align16(size + g_pVolumeAllocator.ComputeNeededSize(VOLUME_SLOT_SIZE, 450, 0x10));
+    size = Align16(size + g_pObjectAllocators[POOL_ACTORS].ComputeNeededSize(sizeof(BSGO_Soldier), ACTOR_POOL_SIZE, 0));
+    size = Align16(size + g_pVolumeAllocator.ComputeNeededSize(VOLUME_SLOT_SIZE, VOLUME_POOL_SIZE, 0x10));
     size = Align16(size + g_pEnvModMechAllocator.ComputeNeededSize(ENVMOD_SLOT_SIZE, 50, 0x10));
-    return size + g_pAnimatedVolumeAllocator.ComputeNeededSize(ANIMVOLUME_SLOT_SIZE, 50, 0x10);
+    return size + g_pAnimatedVolumeAllocator.ComputeNeededSize(ANIMVOLUME_SLOT_SIZE, ANIMVOLUME_POOL_SIZE, 0x10);
 }
 
 static inline u8* AlignPtr16(u8* p) {
@@ -1124,14 +1134,14 @@ void InitObjectCreators() {
     u8* memory = (u8*)BSUtilGetMemory(PoolSizes(), 0x10);
     g_pObjectAllocators[POOL_DESTRUCTABLES].Init(memory, sizeof(BSGO_Destructable), 200, 0);
     memory += g_pObjectAllocators[POOL_DESTRUCTABLES].ComputeNeededSize(sizeof(BSGO_Destructable), 200, 0);
-    g_pObjectAllocators[POOL_ACTORS].Init(memory, sizeof(BSGO_Soldier), 25, 0);
-    memory = AlignPtr16(memory + g_pObjectAllocators[POOL_ACTORS].ComputeNeededSize(sizeof(BSGO_Soldier), 25, 0));
+    g_pObjectAllocators[POOL_ACTORS].Init(memory, sizeof(BSGO_Soldier), ACTOR_POOL_SIZE, 0);
+    memory = AlignPtr16(memory + g_pObjectAllocators[POOL_ACTORS].ComputeNeededSize(sizeof(BSGO_Soldier), ACTOR_POOL_SIZE, 0));
     g_pVolumeAllocator.Init(memory, VOLUME_SLOT_SIZE, 450, 0x10);
-    memory = AlignPtr16(memory + g_pVolumeAllocator.ComputeNeededSize(VOLUME_SLOT_SIZE, 450, 0x10));
+    memory = AlignPtr16(memory + g_pVolumeAllocator.ComputeNeededSize(VOLUME_SLOT_SIZE, VOLUME_POOL_SIZE, 0x10));
     g_pEnvModMechAllocator.Init(memory, ENVMOD_SLOT_SIZE, 50, 0x10);
     memory = AlignPtr16(memory + g_pEnvModMechAllocator.ComputeNeededSize(ENVMOD_SLOT_SIZE, 50, 0x10));
-    g_pAnimatedVolumeAllocator.Init(memory, ANIMVOLUME_SLOT_SIZE, 50, 0x10);
-    g_pAnimatedVolumeAllocator.ComputeNeededSize(ANIMVOLUME_SLOT_SIZE, 50, 0x10);
+    g_pAnimatedVolumeAllocator.Init(memory, ANIMVOLUME_SLOT_SIZE, ANIMVOLUME_POOL_SIZE, 0x10);
+    g_pAnimatedVolumeAllocator.ComputeNeededSize(ANIMVOLUME_SLOT_SIZE, ANIMVOLUME_POOL_SIZE, 0x10);
     int i;
     for (i = 0; i < DELAY_DESTROY_SIZE; i++) {
         g_pDelayDestroyList[i].m_frame = 0;
@@ -1145,6 +1155,14 @@ void InitObjectCreators() {
     g_delayDestroyTail = 0;
     g_numActiveSoldiers = 0;
     g_maxActiveSoldiers = TLT_FindNextResourceByType((TLTResourceID)0xD, NULL)->fields[LS_MAX_SOLDIERS].value;
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's level overlay may let more be alive at once.
+    s_levelMaxActiveSoldiers = g_maxActiveSoldiers;
+    if (!g_bInMultiplayerMode) {
+        g_maxActiveSoldiers = NativeMaxActiveSoldiers(g_Shell.Get_currentMission(), g_Shell.Get_currentStage(),
+                                                      g_maxActiveSoldiers);
+    }
+#endif
     g_iNumGermansQueuedThisFrame = 0;
     g_iGermanCreationQueueHeadIndex = 0;
     g_iGermanCreationQueueTailIndex = 0;
@@ -1219,3 +1237,15 @@ void* BSGO_Soldier::GetProximityData() {
 void* BSGO_Soldier::GetEmbeddedHitReactionInfo() {
     return (u8*)&m_scriptData[0x22];
 }
+
+#ifdef FRONTLINE_NATIVE
+// For the level editor's Limits panel (native/limits.h).
+extern "C" int NativeActorPoolUse(int* capacity) {
+    *capacity = g_pObjectAllocators[POOL_ACTORS].m_maxElements;
+    return g_pObjectAllocators[POOL_ACTORS].m_numUsed;
+}
+
+extern "C" int NativeLevelMaxActiveSoldiers(void) {
+    return s_levelMaxActiveSoldiers;
+}
+#endif

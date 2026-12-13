@@ -23,6 +23,9 @@
 #include "game/toilet.h"
 #include "game/vector.h"
 #include "math.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/overlay.h"
+#endif
 #include "stdlib.h"
 
 TriggerObject_struct g_pTriggerObjects[MAX_TRIGGERS];
@@ -813,6 +816,11 @@ void LoadPropertyData(char* file, bool reset) {
         EndianSwap(*g_pBPDHeader);
         g_pNumTriggers = g_pBPDHeader->m_numProperties;
         PatchUpAllPropertyData(g_pBPDHeader);
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's level overlay: edits to the records before anything is
+        // made from them (a restart keeps them, as it keeps the records).
+        NativeApplyLevelOverlay();
+#endif
         g_aigAIFilterGlobalObject.CreateSplinePathManager(g_pBPDHeader, g_pBPDHeader->m_polyPaths,
                                                           g_pBPDHeader->m_numPolyPaths);
         g_aigAIFilterGlobalObject.CreateAStarPathNodeList(g_pBPDHeader, g_pBPDHeader->m_pathNodes,

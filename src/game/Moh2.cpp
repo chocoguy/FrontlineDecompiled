@@ -66,6 +66,7 @@
 #include <dolphin/vi.h>
 #include "stdio.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/editor.h"
 #include "native/hooks.h"
 #endif
 
@@ -86,8 +87,11 @@ CViewport g_mpViewports[6] = {
     CViewport(0.5f, 0.5f, 1.0f, 1.0f, 3),
 };
 // The frame's draw list, in 16-byte units. Natively its entries are bigger
-// (pointers), and a widescreen view queues more, so it has four times the room.
-CRenderList theRenderList(GC_SIZE(0x3000, 0xC000), 2);
+// (pointers), a widescreen view queues more, and a level overlay can add many
+// soldiers (each queues a lot), so it has 16 times the room. Nothing checks
+// for overflow: 93 soldiers on D-Day overran 0xC000 (the level editor's
+// Limits panel shows the peak).
+CRenderList theRenderList(GC_SIZE(0x3000, 0x30000), 2);
 Pause g_Pause;
 CShellMenu g_Shell;
 CFadeIn g_FadeIn(CColor(0, 0, 0, 0x80), CColor(0, 0, 0, 0), 30.0f);
@@ -358,7 +362,14 @@ static void GameLoop() {
 
     int vsyncs = g_screen.GetVSyncs();
     static int lastVSync = vsyncs;
-    if (!g_Pause.bIsGamePaused()) {
+#ifdef FRONTLINE_NATIVE
+    // The level editor (developer only) freezes the game: no update, as if
+    // paused, but no pause menu.
+    const bool editorFrozen = NativeEditorFrozen() != 0;
+#else
+    const bool editorFrozen = false;
+#endif
+    if (!g_Pause.bIsGamePaused() && !editorFrozen) {
         int pauseState = g_Pause.field_0x88;
         if (pauseState >= 5 || pauseState == 0) {
             if (g_bInMultiplayerMode && g_Shell.m_mpTimeLimitOn) {
@@ -466,7 +477,13 @@ static void GameLoop() {
         g_viewport.SetViewport(g_screen);
         g_Pause.PauseDraw(frames);
     } else {
+#ifdef FRONTLINE_NATIVE
+        NativeEditorBeginDraw();  // the editor's free camera, while it flies
+#endif
         g_scene.Draw(g_viewport, g_screen, theRenderList, g_fog);
+#ifdef FRONTLINE_NATIVE
+        NativeEditorEndDraw(editorFrozen);  // the camera put back; the editor's snapshot
+#endif
     }
     g_drawTime += OSGetTick();
     DebugProfTimerPause(2);
@@ -553,7 +570,15 @@ int main() {
     g_Shell.LoadData();
     g_Shell.ShellInit(dt);
     g_inputMgr.SetKeymap(0, g_config_keymap);
-    if (!g_Shell.field_0x18EC) {
+#ifdef FRONTLINE_NATIVE
+    // Stage warp (development): straight into a stage, without the movies
+    // or the menus.
+    int warpMission, warpStage, warpDifficulty;
+    const bool warp = NativeWarpStage(&warpMission, &warpStage, &warpDifficulty) != 0;
+#else
+    const bool warp = false;
+#endif
+    if (!g_Shell.field_0x18EC && !warp) {
         RCMP_Initialize();
 #ifdef FRONTLINE_NATIVE
         // Rewritten lets the EA logo and the title be skipped, like the intro.
@@ -574,6 +599,23 @@ int main() {
 
     // The front end, until a level is chosen.
     g_uiGameState |= GAMESTATE_IN_SHELL;
+#ifdef FRONTLINE_NATIVE
+    if (warp) {
+        // What the menus do to start a mission: the difficulty screen, then
+        // GM_LOAD_MISSION (GameMessage.cpp; controller 1 is the player's),
+        // then GM_KILL_SHELL. The loop below then runs once and leaves.
+        if (warpDifficulty != 0) {
+            g_Shell.Set_currentDifficulty(warpDifficulty);
+        }
+        g_Shell.ChangeNewGameSignStatus();
+        g_Shell.m_mpEnabled = 0;
+        g_Shell.Set_currentMission(warpMission);
+        g_Shell.Set_currentStage(warpStage);
+        g_Shell.field_0x218 |= SHELL_DIFFICULTY_SET | SHELL_CONTROLS_SET | SHELL_NEWGAME;
+        g_FinalSinglePlayerController = 0;
+        g_Shell.TurnShellOff();
+    }
+#endif
     for (;;) {
         dt = GetFrameDelta();
         g_frameNum++;

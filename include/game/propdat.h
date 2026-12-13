@@ -7,6 +7,9 @@
 
 #include "types.h"
 #include "game_types.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/limits.h"
+#endif
 
 struct BPDHeader;
 struct BPDLight;
@@ -101,7 +104,8 @@ struct MGTriggerObject {
     /* 0x8 */ u32 field_0x8;
 };
 
-#define MAX_TRIGGERS 2000
+// Natively room for clones too (native/limits.h).
+#define MAX_TRIGGERS GC_SIZE(2000, NATIVE_MAX_TRIGGERS)
 #define MAX_MG_POINTS 32
 #define MAX_PLAYER_STARTS 15
 

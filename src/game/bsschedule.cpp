@@ -3,8 +3,11 @@
 #include "game/bsobject.h"
 #include "game/bstimer.h"
 #include "game/bsutil.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/limits.h"
+#endif
 
-#define BS_SCHEDULE_RECORDS 128
+#define BS_SCHEDULE_RECORDS GC_SIZE(128, 128 * NATIVE_SCRIPT_SCALE)  // native/limits.h
 
 static BSScheduleRegistrationRecord_struct* g_AllRecords;
 static BSScheduleRegistrationRecord_struct* g_FreeRecordList;

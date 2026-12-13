@@ -28,6 +28,7 @@
 #ifdef FRONTLINE_NATIVE
 #include <stddef.h>
 
+#include "native/hooks.h"
 #include "native/swap.h"
 #endif
 
@@ -1787,6 +1788,13 @@ void CShellMenu::MemoryCardBootUpCheck() {
                 doneA = true;
                 doneB = true;
             }
+#ifdef FRONTLINE_NATIVE
+            // A stage warp (development) goes on without saving, as A does.
+            if (NativeWarpPending()) {
+                doneA = true;
+                doneB = true;
+            }
+#endif
         } else if (cardA && !doneA) {
             doneA = MemoryCardBootUpPortCheck(0);
         } else if (cardB && !doneB) {

@@ -28,6 +28,16 @@ enum {
 };
 int NativeGameMode(void);
 
+// Stage warp, for development (platform/src/warp.cpp): true once per boot
+// when a stage should start straight away, skipping the intro movies and the
+// menus. `mission` and `stage` are the shell's numbers (the disc folder
+// DATA/<mission>/<mission>_<stage>); `difficulty` is 1 easy, 2 medium, 3 hard,
+// or 0 to keep the shell's.
+int NativeWarpStage(int* mission, int* stage, int* difficulty);
+// Whether this boot will warp (before NativeWarpStage takes it): the shell's
+// memory card check then goes on without a card instead of waiting for A.
+int NativeWarpPending(void);
+
 // The width of the picture the game renders in a level, in the console's
 // pixels: 640 (4:3), or wider for widescreen in Rewritten (a multiple of 16:
 // 768 for 16:10, 848 for 16:9). Its 2D stays a 640 x 448 screen in the middle.

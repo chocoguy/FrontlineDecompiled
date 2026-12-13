@@ -9,9 +9,14 @@
 #include "game/ShellMenu.h"
 #include "game/Moh2.h"
 #include "string.h"
+#ifdef FRONTLINE_NATIVE
+#include "native/limits.h"
+#endif
 
 enum {
-    WEAPON_POOL_SIZE = 150,
+    // Natively room for every actor native/limits.h allows (a soldier holds
+    // up to four).
+    WEAPON_POOL_SIZE = GC_SIZE(150, 150 + 4 * NATIVE_MAX_ACTORS),
 };
 
 CStaticObject* g_pStaticObjectMuzzleFlashNPC;
