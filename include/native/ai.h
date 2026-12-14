@@ -97,6 +97,15 @@ bool NativeAIFindRunAwayPoint(CAIObject* ai, const ISceneNode* threat, float dis
 float NativeAITestGrenadeShot(CAIObject* ai);
 float NativeAIGrenadeLaunchTan(ISceneNode* thrower);
 
+// CAISoldierDoodad::FireAtCurrentTarget: true when the shot would throw a
+// hand grenade (the weapon in hand) with almost no power. The soldier
+// scripts fire guns with an accuracy of 0, so a gun's fire call made while
+// the grenade is out for a throw would drop it at the soldier's feet as a
+// live dud. The call is skipped; the throw's own call (its saved speed)
+// still comes. Throw-backs of caught grenades (128) aren't affected.
+class CWeapon;
+bool NativeAISkipDudThrow(CAIObject* ai, CWeapon* weapon, float power);
+
 // A thrown grenade's update: soldiers near where it will land are warned
 // early. NativeAIGrenadeWarned tells CheckEnemies to skip the original
 // warning once it comes to rest.

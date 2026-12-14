@@ -2,6 +2,7 @@
 #include "game/explosion.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/hit_markers.h"
 #endif
 #include "game/ISceneNode.h"
 #include "game/IMovingSceneNode.h"
@@ -257,6 +258,10 @@ bool CExplosion::Visit(ISceneNode& node) {
         } else {
             player->m_ui.AddHitDirection(3);
         }
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's hit markers (with the compass hidden): from the blast.
+        NativeHitFromPoint(player, NULL, center);
+#endif
         g_inputMgr.SetFeedback(player->m_controllerPort, 2, 0, scale, 1.0f);
     }
     return false;

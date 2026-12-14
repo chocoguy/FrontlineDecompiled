@@ -21,7 +21,10 @@
 #include "game/MathFun.h"
 #include "ea/sys/font.h"
 #ifdef FRONTLINE_NATIVE
+#include "native/enemy_grenades.h"
 #include "native/health.h"
+#include "native/hit_markers.h"
+#include "native/hooks.h"
 #endif
 #include "math.h"
 #include "stdio.h"
@@ -1181,6 +1184,10 @@ void UserInterface::Draw(float dt) {
 #ifdef FRONTLINE_NATIVE
             // Rewritten's regenerating health: the red damage vignette.
             NativeDamageVignette(player);
+            // Rewritten's hit markers, in place of the hidden compass's.
+            NativeHitMarkers(player);
+            // Rewritten's enemy grenades: markers for live grenades nearby.
+            NativeGrenadeIndicator(player);
             // Widescreen: the ammo and weapon name out at the right edge, the
             // compass at the left, no further out than at 16:9.
             float shift = g_nativeWideMargin < 104.0f ? g_nativeWideMargin : 104.0f;
@@ -1189,11 +1196,16 @@ void UserInterface::Draw(float dt) {
             DrawBulletStats();
 #ifdef FRONTLINE_NATIVE
             g_nativeHudShift = -shift;
-#endif
+            // Rewritten's HUD setting: the compass, with the health meter and
+            // hit markers around it, can be hidden.
+            if (NativeShowCompass()) {
+                DrawCompass();
+                DrawHitStatus();
+            }
+            g_nativeHudShift = shift;
+#else
             DrawCompass();
             DrawHitStatus();
-#ifdef FRONTLINE_NATIVE
-            g_nativeHudShift = shift;
 #endif
             CPlayerWeaponObject* weapon = player->GetCurrentPlayerWeapon();
             if (weapon != NULL) {

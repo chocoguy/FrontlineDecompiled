@@ -88,6 +88,19 @@ int NativeIronSights(void);
 // multiplayer.
 int NativeRegenHealth(void);
 
+// Rewritten's HUD, from the app's Settings (shown unless turned off): whether
+// the compass, with the health meter and hit markers around it, is drawn.
+// Hidden, hits show as arcs around the crosshair (native/hit_markers.h). It
+// can change at any time (FRONTLINE_COMPASS=0|1). Always 1 in Classic.
+int NativeShowCompass(void);
+
+// Rewritten's enemy grenades (GP13), from the app's Settings (on unless
+// turned off): every enemy carries grenades and throws them often, blasts
+// are wider, and live grenades nearby are marked (native/enemy_grenades.h). It can
+// change at any time (FRONTLINE_ENEMY_GRENADES=0|1). 0 in Classic; the game
+// also keeps it out of multiplayer.
+int NativeEnemyGrenades(void);
+
 // The normal (unzoomed) view's half-angle in degrees: 35 in Classic (70
 // degrees across at 4:3), or Rewritten's field of view from the app's
 // Settings, which can change at any time (FRONTLINE_FOV=<degrees across>).

@@ -7,6 +7,8 @@
 #include "game/bsbifunc.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/hit_markers.h"
+#include "native/enemy_grenades.h"
 #include "native/health.h"
 #include "native/mods.h"
 #include "native/weapons.h"
@@ -1165,6 +1167,10 @@ void BIFunc_PlayerAddHitDirection(int** sp, void* self) {
     } else if (dir == 3) {
         player->m_ui.AddHitDirection(2);
     }
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's hit markers (with the compass hidden).
+    NativeHitFromSide(player, dir == 0 ? 1 : dir == 1 ? 3 : dir == 2 ? 4 : dir == 3 ? 2 : 0);
+#endif
     BIFPop(sp);
 }
 
@@ -1339,6 +1345,8 @@ void BIFunc_GetRandomInteger(int** sp, void*) {
         value = NativeAIScriptRandom(lo, hi, value);
     }
     value = NativeModScriptRandom(lo, hi, value);
+    // Rewritten's enemy grenades: enemies throw more often.
+    value = NativeGrenadeScriptRandom(lo, hi, value);
 #endif
     BIFPop(sp);
     BIFReturn(sp, value);

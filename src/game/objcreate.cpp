@@ -47,6 +47,7 @@
 #include "string.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/corpses.h"
+#include "native/enemy_grenades.h"
 #include "native/health.h"
 #include "native/limits.h"
 #endif
@@ -765,6 +766,10 @@ BSGO_Soldier* CreateGerman(TriggerObject_struct* trigger, int arg, bool queue) {
     }
     soldier->AddWeapon(1, *(int*)((u8*)data + 0x9C));
     soldier->AddWeapon(2, *(int*)((u8*)data + 0xA0));
+#ifdef FRONTLINE_NATIVE
+    // Rewritten: every enemy carries grenades.
+    NativeArmEnemyGrenade(soldier, data->m_team);
+#endif
     CVector3 pos;
     pos.x = data->m_position[0];
     pos.y = data->m_position[1];

@@ -54,6 +54,7 @@
 #include "game/gameconfig.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/health.h"
+#include "native/hit_markers.h"
 #include "native/ironsights.h"
 #include "native/mods.h"
 #include "native/weapons.h"
@@ -1414,6 +1415,10 @@ void CPlayerObject::HandleBulletCollision(CBullet* bullet, const CCollision& cls
             m_ui.AddHitDirection(3);
             event->m_side = 1;
         }
+#ifdef FRONTLINE_NATIVE
+        // Rewritten's hit markers (with the compass hidden).
+        NativeHitFromTravel(this, firedBy, dir);
+#endif
         if (g_cheats.m_invincible) {
             event->m_damage = 0;
         } else if (g_cheats.field_0xE) {

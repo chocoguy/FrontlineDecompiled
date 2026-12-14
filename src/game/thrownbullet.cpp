@@ -2,6 +2,7 @@
 #include "game/thrownbullet.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/enemy_grenades.h"
 #endif
 #include "game/bulletfactory.h"
 #include "game/explosion.h"
@@ -179,6 +180,8 @@ void CThrownBullet::CheckEnemies() {
     if (NativeAIOn()) {
         NativeAIWatchGrenade(this);
     }
+    // Rewritten's enemy grenades: the danger indicator follows it.
+    NativeTrackGrenade(this);
 #endif
     if (m_noticed) {
         return;
@@ -409,8 +412,15 @@ int CThrownBullet::GetCollisionId() const {
 // The blast: explosion, effects, sound and script message 0xB4.
 static inline void Detonate(CThrownBullet* bullet, const CVector3& pos, bool ground, CPlayerObject* listener,
                             s64 soundLo, s64 soundHi) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's enemy grenades: hand grenades blast wider.
+    CExplosion explosion(g_scene, pos, NativeGrenadeRadius(bullet->m_type, bullet->m_pProps->m_radius), 1.0f,
+                         bullet->GetDamage(), (EScriptBulletType)bullet->GetScriptBulletType(),
+                         bullet->GetFiredBy(), false);
+#else
     CExplosion explosion(g_scene, pos, bullet->m_pProps->m_radius, 1.0f, bullet->GetDamage(),
                          (EScriptBulletType)bullet->GetScriptBulletType(), bullet->GetFiredBy(), false);
+#endif
     CMatrix tm;
     tm.BuildTrans(pos);
     CreateExplosionEffect(tm, ground, g_cheats.field_0xB);

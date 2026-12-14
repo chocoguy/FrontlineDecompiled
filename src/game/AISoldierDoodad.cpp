@@ -91,6 +91,10 @@ void CAISoldierDoodad::FireAtCurrentTarget(float accuracy) {
     if (NativeModHoldFire(filter->m_pAIObject, weapon != NULL && weapon->m_pProperties->m_isProjectile != 0)) {
         return;
     }
+    // Rewritten: a gun's fire call doesn't drop the grenade in hand as a dud.
+    if (NativeAIOn() && NativeAISkipDudThrow(filter->m_pAIObject, weapon, accuracy)) {
+        return;
+    }
 #endif
 
     CMatrix emitter;
