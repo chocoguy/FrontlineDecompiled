@@ -23,6 +23,7 @@
 #include "game/texpack.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ironsights.h"
+#include "native/weapons.h"
 #endif
 #include "math.h"
 #include "string.h"
@@ -388,6 +389,8 @@ int CPlayerWeaponObject::BeginUpdate(float dt) {
     }
     UpdateAnimation(dt);
 #ifdef FRONTLINE_NATIVE
+    // Rewritten's weapons: fixes to the animated pose (the shotgun's hammer).
+    NativeWeaponPose(this);
     // Rewritten's iron sights: raise or lower the gun.
     NativeSightUpdate(this, dt);
 #endif

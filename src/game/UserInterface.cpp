@@ -25,6 +25,7 @@
 #include "native/health.h"
 #include "native/hit_markers.h"
 #include "native/hooks.h"
+#include "native/weapons.h"
 #endif
 #include "math.h"
 #include "stdio.h"
@@ -1209,7 +1210,12 @@ void UserInterface::Draw(float dt) {
 #endif
             CPlayerWeaponObject* weapon = player->GetCurrentPlayerWeapon();
             if (weapon != NULL) {
+#ifdef FRONTLINE_NATIVE
+                // Rewritten's weapons rename two guns (native/weapons.h).
+                DrawWeaponName(NativeWeaponName(weapon));
+#else
                 DrawWeaponName(weapon->m_name);
+#endif
             }
 #ifdef FRONTLINE_NATIVE
             g_nativeHudShift = 0.0f;

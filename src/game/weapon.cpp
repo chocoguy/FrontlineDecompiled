@@ -113,6 +113,8 @@ void CWeapon::FireBullet() {
 #ifdef FRONTLINE_NATIVE
         // Rewritten's Unfair AI: enemy shots go where they are aimed.
         float spread = NativeAIOn() && NativeAIPerfectShot(m_pHolder) ? 0.0f : m_pProperties->m_spread;
+        // Rewritten's weapons: a tighter shotgun (native/weapons.h).
+        spread = NativeWeaponSpread(this, spread);
         m.BuildRot(axis, MathFunRandomReal(spread, -spread));
 #else
         m.BuildRot(axis, MathFunRandomReal(m_pProperties->m_spread, -m_pProperties->m_spread));
@@ -246,6 +248,26 @@ void CWeapon::FireBullet() {
 #endif
 }
 
+#ifdef FRONTLINE_NATIVE
+// Refill the clip from the reserve (all of it with infinite ammo), to `size`:
+// Rewritten's magazines and the round in the chamber (native/weapons.h).
+static inline void Refill(CWeapon* w, s16 size) {
+    w->m_bReloading = false;
+    if (w->m_infiniteAmmo) {
+        w->m_clipAmmo = size;
+    } else {
+        s16 clip = w->m_clipAmmo;
+        s16 reserve = w->m_reserveAmmo;
+        if ((s16)(clip + reserve) < size) {
+            w->m_clipAmmo = clip + reserve;
+            w->m_reserveAmmo = 0;
+        } else {
+            w->m_reserveAmmo = reserve - (size - clip);
+            w->m_clipAmmo = size;
+        }
+    }
+}
+#else
 // Refill the clip from the reserve (all of it with infinite ammo).
 static inline void Refill(CWeapon* w) {
     w->m_bReloading = false;
@@ -264,6 +286,7 @@ static inline void Refill(CWeapon* w) {
         }
     }
 }
+#endif
 
 // Script events on the holder: 0x19 out of ammo (reload; with the
 // reserve), 0x15 ready to fire again.
@@ -315,8 +338,13 @@ void CWeapon::Update(float dt, bool paused) {
             if (m_pHolder != NULL) {
                 m_pHolder->TriggerScriptEvent(0x19, ADDR_TO_PTR(void, m_reserveAmmo), false);
             }
+#ifdef FRONTLINE_NATIVE
+            AddAmo(NativeClipSize(this));
+            Refill(this, NativeClipLimit(this));
+#else
             AddAmo(m_pProperties->m_clipSize);
             Refill(this);
+#endif
         }
         break;
     }
@@ -373,11 +401,20 @@ int CWeapon::BeginUpdate(float dt) {
 }
 
 void CWeapon::DoneReloading() {
+#ifdef FRONTLINE_NATIVE
+    Refill(this, NativeClipLimit(this));
+    NativeWeaponReloaded(this);
+#else
     Refill(this);
+#endif
 }
 
 void CWeapon::ReloadSingle() {
+#ifdef FRONTLINE_NATIVE
+    if (m_clipAmmo < NativeClipLimit(this) && m_reserveAmmo > 0) {
+#else
     if (m_clipAmmo < m_pProperties->m_clipSize && m_reserveAmmo > 0) {
+#endif
         m_clipAmmo++;
         m_reserveAmmo--;
     }
@@ -440,7 +477,13 @@ void CWeapon::Init(EWeaponTypes type, WeaponProperties_struct* props, ISceneNode
         ammo = m_pProperties->m_maxAmmo;
     }
     m_reserveAmmo = ammo;
+#ifdef FRONTLINE_NATIVE
+    // The pool reuses weapons, so the clip may hold a past owner's rounds:
+    // a new weapon gets a plain clip, never the chambered round.
+    Refill(this, NativeClipSize(this));
+#else
     Refill(this);
+#endif
     m_aimOrigin.z = 0.0f;
     m_aimOrigin.y = 0.0f;
     m_aimOrigin.x = 0.0f;

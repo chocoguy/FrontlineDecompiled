@@ -2,6 +2,7 @@
 #include "game/projectilebullet.h"
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
+#include "native/weapons.h"
 #endif
 #include "game/bulletfactory.h"
 #include "game/collision.h"
@@ -503,7 +504,12 @@ const IVolume* CProjectileBullet::GetWorldBoundingVolume(ISceneNode::EVolumeType
 }
 
 float CProjectileBullet::GetDamage() const {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's weapons: the shotgun's pellets hit harder (native/weapons.h).
+    return NativeBulletDamage(m_type, m_pProps->m_damage);
+#else
     return m_pProps->m_damage;
+#endif
 }
 
 ISceneNode* CProjectileBullet::GetFiredBy() const {

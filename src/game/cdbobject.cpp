@@ -557,6 +557,109 @@ CCDBObject::CCDBObject(const CCDBObject& other) : m_cdb(other.m_cdb), m_min(othe
 
 CCDBObject::CCDBObject(CDB* cdb) : m_cdb(cdb) {}
 
+#ifdef FRONTLINE_NATIVE
+bool CCDBObject::LineBlocked(const CLine3& line, bool vision) const {
+    if (m_cdb == NULL || m_cdb->m_branches == NULL) {
+        return false;
+    }
+    const CDBBranchNode* stack[64];
+    CLine3 segs[64];
+    int depth = 0;
+    stack[depth] = m_cdb->m_branches;
+    segs[depth] = line;
+    depth++;
+    while (depth > 0) {
+        depth--;
+        const CDBBranchNode* node = stack[depth];
+        CLine3 seg = segs[depth];
+        CVector3 start = seg.m_start;
+        CVector3 end = seg.m_end;
+        CVector3 dir = seg.m_dir;
+        float d0 = (node->m_normal[0] * start.x + node->m_normal[1] * start.y + node->m_normal[2] * start.z) - node->m_d;
+        float d1 = (node->m_normal[0] * end.x + node->m_normal[1] * end.y + node->m_normal[2] * end.z) - node->m_d;
+        CLine3 frontSeg, backSeg;
+        const CDBNode* nearNode;
+        const CDBNode* farNode = NULL;
+        if (d0 >= 0.0f) {
+            nearNode = node->m_front;
+            if (d1 < 0.0f) {
+                farNode = node->m_back;
+                float t = d0 / (d0 - d1);
+                CVector3 split(t * dir.x + start.x, t * dir.y + start.y, t * dir.z + start.z);
+                frontSeg = CLine3(start, split);
+                backSeg = CLine3(split, end);
+            } else {
+                frontSeg = seg;
+            }
+        } else {
+            nearNode = node->m_back;
+            if (d1 >= 0.0f) {
+                farNode = node->m_front;
+                float t = -d0 / (d1 - d0);
+                CVector3 split(t * dir.x + start.x, t * dir.y + start.y, t * dir.z + start.z);
+                backSeg = CLine3(start, split);
+                frontSeg = CLine3(split, end);
+            } else {
+                backSeg = seg;
+            }
+        }
+        const CDBNode* children[2] = {nearNode, farNode};
+        // Far child first on the stack, so the near one is tested first.
+        for (int c = 1; c >= 0; c--) {
+            const CDBNode* child = children[c];
+            if (child == NULL || child->m_type != CDBNODE_BRANCH) {
+                continue;
+            }
+            if (depth == 64) {
+                return true;  // too deep to tell: say blocked (never seen)
+            }
+            stack[depth] = (const CDBBranchNode*)child;
+            segs[depth] = child == node->m_front ? frontSeg : backSeg;
+            depth++;
+        }
+        for (int c = 0; c < 2; c++) {
+            const CDBNode* child = children[c];
+            if (child == NULL || child->m_type == CDBNODE_BRANCH) {
+                continue;
+            }
+            // Leaves are tested against the whole line, as the original does.
+            const CDBLeafNode& leaf = *(const CDBLeafNode*)child;
+            CCollision collision;
+            if (vision) {
+                collision.m_flags &= ~0x80;
+            } else {
+                collision.m_flags |= 0x80;
+            }
+            CCDBVolBox box(leaf.m_box);
+            if (box.TestCollision(line, collision, false) == CLSN_NONE) {
+                continue;
+            }
+            for (int i = 0; i < leaf.m_count; i++) {
+                const CDBTriGroup& group = *leaf.m_groups[i];
+                float s0 = group.m_normal[0] * line.m_start.x + group.m_normal[1] * line.m_start.y +
+                           group.m_normal[2] * line.m_start.z - group.m_d;
+                float s1 = group.m_normal[0] * line.m_end.x + group.m_normal[1] * line.m_end.y +
+                           group.m_normal[2] * line.m_end.z - group.m_d;
+                if (s0 * s1 >= 0.0f) {
+                    continue;
+                }
+                // The game thread may have the count negated while it tests.
+                int count = group.m_count < 0 ? -group.m_count : group.m_count;
+                for (int k = 0; k < count; k++) {
+                    const CDBTri* t = group.m_tris[k];
+                    CCDBTriangle tri(*t);
+                    CCollision hit(collision);
+                    if (tri.TestCollision(line, hit, t, false) != CLSN_NONE) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+#endif
+
 // Line against one group: only when the line crosses the group's plane;
 // keeps the nearest hit along the line.
 int TestCollisionWithTriGroup(const CDBTriGroup& group, const CLine3& line, CCollision& collision, bool contacts) {

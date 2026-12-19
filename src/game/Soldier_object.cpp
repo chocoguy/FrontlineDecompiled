@@ -3,6 +3,7 @@
 #ifdef FRONTLINE_NATIVE
 #include "native/ai.h"
 #include "native/corpses.h"
+#include "native/weapons.h"
 #endif
 #include "game/animated_volume.h"
 #include "game/animmot.h"
@@ -351,6 +352,10 @@ bool CSoldierObject::FireMMG(CVector3& target, CStaticObject* gun) {
     m_pMMGWeapon->Shoot((EWeaponShootType)2, 0.0f, -1.0f);
     m_mmgFired = 1;
     m_pMMG = gun;
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's weapons: MG42 nests fire faster (native/weapons.h).
+    NativeMMGFired(this, target, gun);
+#endif
     return true;
 }
 

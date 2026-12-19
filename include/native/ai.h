@@ -20,6 +20,8 @@ class CCoverPoint;
 class CProjectileBullet;
 class CThrownBullet;
 class CVector3;
+class CSearchNodeList;
+struct CPathNode;
 class ISceneNode;
 struct _PropBSPLeaf;
 struct BSObject;
@@ -46,6 +48,17 @@ void NativeAISoldierUpdate(CAISoldierObject* ai);
 
 // Once a frame, after every object's AI update: the squad director.
 void NativeAIDirectorUpdate();
+
+// GP9's squad AI, around CAIObject::ComputeAStarPath: the search starts
+// (returns the cost limit to use, raised when its steps are priced), each
+// step's extra cost (CSearchNode::Setup; added to its length), and the result.
+float NativeAIPathBegin(CAIObject* ai, float maxCost);
+// GP9's suppression: whether the soldier's scripts should be told it sees its
+// target (CheckLineOfSightModeObject), while its aim goes to where the squad
+// last saw him (NativeAIAdjustAim).
+bool NativeAISuppressing(CAIObject* ai);
+float NativeAIStepCost(const CPathNode* from, const CPathNode* to, float length);
+void NativeAIPathEnd(CAIObject* ai, CSearchNodeList& path, bool reached);
 
 // UpdateTargetPosition, once the aim point is filtered: leads a moving
 // target and adds the error of soldiers without an attack token. `dt` is the

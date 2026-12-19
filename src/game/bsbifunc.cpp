@@ -1145,7 +1145,7 @@ void BIFunc_PlayerGetWeaponRefireRate(int** sp, void* self) {
     s16 rate = 0;
     if (weapon != NULL) {
 #ifdef FRONTLINE_NATIVE
-        rate = NativeRefireRate(weapon);  // Rewritten's player guns
+        rate = (s16)NativeRefireRate(weapon);  // Rewritten's player guns
 #else
         rate = weapon->m_pProperties->m_refireRate;
 #endif
@@ -1347,6 +1347,8 @@ void BIFunc_GetRandomInteger(int** sp, void*) {
     value = NativeModScriptRandom(lo, hi, value);
     // Rewritten's enemy grenades: enemies throw more often.
     value = NativeGrenadeScriptRandom(lo, hi, value);
+    // Rewritten's weapons: the tanks' machine guns fire slower.
+    value = NativeWeaponScriptRandom(lo, hi, value);
 #endif
     BIFPop(sp);
     BIFReturn(sp, value);
@@ -3732,7 +3734,13 @@ void BIFunc_GetPlayerAmmo(int** sp, void* self) {
             result = slot->m_pWeapon->m_clipAmmo;
         } else if (query & 0x1000) {
             CWeapon* weapon = slot->m_pWeapon;
+#ifdef FRONTLINE_NATIVE
+            // Rewritten's magazines: full at the clip size, or N+1 with a
+            // round in the chamber (native/weapons.h).
+            result = weapon->m_clipAmmo >= NativeClipLimit(weapon);
+#else
             result = weapon->m_clipAmmo == weapon->m_pProperties->m_clipSize;
+#endif
         } else {
             CWeapon* weapon = slot->m_pWeapon;
             result = weapon->m_reserveAmmo + weapon->m_clipAmmo;

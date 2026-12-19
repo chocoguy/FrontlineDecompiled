@@ -716,6 +716,20 @@ int CAIFilterGlobal::CheckVisionLineToEnvironment(const CAIFilterRealPosition& f
     return blocked;
 }
 
+#ifdef FRONTLINE_NATIVE
+bool CAIFilterGlobal::CheckVisionLineToWorld(const CAIFilterRealPosition& from, const CAIFilterRealPosition& to) {
+    ISceneNode* world = (ISceneNode*)g_scene.m_world;
+    const IVolume* volume = world != NULL ? world->GetWorldBoundingVolume((ISceneNode::EVolumeType)0) : NULL;
+    if (volume == NULL) {
+        return false;
+    }
+    AILine line(from, to);
+    CCollision collision;
+    collision.m_flags &= ~0x80;
+    return volume->TestCollision(line.Line(), collision, false) != 1;
+}
+#endif
+
 // Whether the line from `from` to `to` collides with the world or a
 // mechanic. True when blocked.
 bool CAIFilterGlobal::CheckCollisionLineToEnvironment(const CAIFilterRealPosition& from,

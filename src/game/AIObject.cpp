@@ -1324,7 +1324,16 @@ CPathNode* CAIObject::GetNextPathNode(CPathNode* from, CPathNode* goal) {
     if (goal != NULL) {
         m_pGoalNode = goal;
     }
+#ifdef FRONTLINE_NATIVE
+    // Natively the search's heap has its own room: one slot per path node
+    // (each is queued at most once), where the scratchpad has 4,096 (on the
+    // console the levels' searches stayed small; Rewritten's priced routes
+    // may search further).
+    static CSearchNode* s_queue[1 + 0x8000];
+    bool found = ComputeAStarPath(from, m_pGoalNode, 100.0f, *(CSearchNodeQueue*)s_queue, m_path);
+#else
     bool found = ComputeAStarPath(from, m_pGoalNode, 100.0f, *(CSearchNodeQueue*)SPR_BEGIN, m_path);
+#endif
     CSearchNode* head = (CSearchNode*)m_path.m_pHead;
     CSearchNode* second = (CSearchNode*)head->m_pNext;
     if (second != NULL) {
@@ -1356,6 +1365,12 @@ CPathNode* CAIObject::GetNextPathNode(CPathNode* from, CPathNode* goal) {
 // whether the goal was reached.
 bool CAIObject::ComputeAStarPath(CPathNode* start, const CPathNode* goal, float maxCost, CSearchNodeQueue& queue,
                                  CSearchNodeList& path) {
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's squad AI: enemy routes priced by what the player sees.
+    if (NativeAIOn()) {
+        maxCost = NativeAIPathBegin(this, maxCost);
+    }
+#endif
     queue.m_count = 1;
     CSearchNode* found = NULL;
     while (!path.IsEmpty()) {
@@ -1427,6 +1442,11 @@ bool CAIObject::ComputeAStarPath(CPathNode* start, const CPathNode* goal, float 
             path.AddElementAtBeginning(n);
         }
     }
+#ifdef FRONTLINE_NATIVE
+    if (NativeAIOn()) {
+        NativeAIPathEnd(this, path, reached);
+    }
+#endif
     return reached;
 }
 
@@ -2039,6 +2059,14 @@ CAIObject* CAIObject::CheckLineOfSightModeObject() {
         return NULL;
     }
     bool seen;
+#ifdef FRONTLINE_NATIVE
+    // Rewritten's squad AI: a suppressor keeps firing at a hidden target
+    // (its aim goes to where its squad last saw him).
+    if (NativeAIOn() && obj == m_pTarget && NativeAISuppressing(this)) {
+        m_targetVisible = 1;
+        return obj;
+    }
+#endif
     if (obj == m_pTarget) {
         seen = IsTargetInLineOfSight(m_objectSightRange);
         if (seen) {

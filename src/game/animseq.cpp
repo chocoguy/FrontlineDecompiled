@@ -219,6 +219,41 @@ bool AnimSeqGrow(AnimSeqAnimInfo_t* info, float ticks) {
     return ended;
 }
 
+#ifdef FRONTLINE_NATIVE
+// Native only (Rewritten's partial reloads, native/weapons.h): AnimSeqGrow
+// with the program's user opcodes sent to the skip callback, so the events
+// in the ticks passed (sounds, script events, the state's finish) don't
+// happen.
+bool AnimSeqSkip(AnimSeqAnimInfo_t* info, float ticks) {
+    float carry = info->timeLeft;
+    bool ended = false;
+
+    info->timeLeft = carry - ticks;
+    if (info->timeLeft < 0.0f) {
+        while (info->timeLeft < 0.0f && !ended) {
+            info->frame0 = info->frame1;
+            info->frame1 = _ParseForFrame(info, carry, 1);
+            if (info->frame1 == 0xFFFF) {
+                ended = true;
+                info->frame1 = info->frame0;
+            }
+            info->timeLeft = info->timeLeft + info->rate;
+            carry = info->rate;
+        }
+        info->position = info->position + (info->rate - info->timeLeft);
+    } else {
+        info->position = info->position + ticks;
+    }
+
+    if (!ended) {
+        info->frameFrac = (info->rate - info->timeLeft) / info->rate;
+    } else {
+        info->frameFrac = 1.0f;
+    }
+    return ended;
+}
+#endif
+
 float AnimSeqGetLife(AnimSeqFrameList_t* anim) {
     AnimSeqAnimInfo_t info;
     _AnimSeqParseToEnd(&info, anim, 0xFFFF);

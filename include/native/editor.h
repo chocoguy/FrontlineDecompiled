@@ -94,6 +94,108 @@ typedef struct NativeEditorSights {
     float rearNdc[2], frontNdc[2];  // where the drawn sights land, -1..1 (y up)
 } NativeEditorSights;
 
+// Rewritten's squad AI (GP9, game/native/ai/navgraph.cpp and squad.cpp): the
+// level's A* path nodes and cover points near the frame's camera, and what
+// the squads are doing, for the editor's Squad panel.
+#define NATIVE_EDITOR_MAX_NAV_NODES 4096
+#define NATIVE_EDITOR_MAX_NAV_LINKS 12288
+#define NATIVE_EDITOR_MAX_NAV_COVERS 512
+#define NATIVE_EDITOR_MAX_SQUAD_SOLDIERS 192
+#define NATIVE_EDITOR_MAX_SQUADS 48
+
+enum {
+    NATIVE_EDITOR_NAV_DISABLED = 1,  // a dynamic obstacle blocks it (CPathNode::m_enabled clear)
+    NATIVE_EDITOR_NAV_SEEN = 2,      // the player can see it now (the threat map)
+    NATIVE_EDITOR_NAV_WATCHED = 4,   // and he's looking that way
+    NATIVE_EDITOR_NAV_SOON = 8,      // he could see it after a few seconds' walk
+};
+
+typedef struct {
+    float position[3];
+    int pocket;                // which piece of the graph (pieces have no links between them)
+    int flags;                 // NATIVE_EDITOR_NAV_*
+} NativeEditorNavNode;
+
+typedef struct {
+    float position[3];
+    float facing[2];           // out of cover (x, y)
+    int peeks;                 // CPF_* bits
+    int occupied;              // COVERPOINT_TYPE bits taken
+    int pocket;                // its nearest node's, or -1
+} NativeEditorNavCover;
+
+// A soldier's job in its squad (squad.cpp).
+enum {
+    NATIVE_EDITOR_JOB_NONE,
+    NATIVE_EDITOR_JOB_HOLD,       // fights from where it is
+    NATIVE_EDITOR_JOB_OVERWATCH,  // covers squadmates who move
+    NATIVE_EDITOR_JOB_BOUND,      // moves to the next covered spot
+    NATIVE_EDITOR_JOB_FLANK,
+    NATIVE_EDITOR_JOB_ASSAULT,
+    NATIVE_EDITOR_JOB_FALL_BACK,
+    NATIVE_EDITOR_JOB_SEARCH,
+};
+
+typedef struct {
+    float position[3];
+    int squad;                 // its squad, or -1
+    int team;                  // its fireteam, or -1
+    int job;                   // NATIVE_EDITOR_JOB_*
+    int hasOrder;              // an ordered spot below
+    float order[3];
+    int suppressing;           // firing at where the player was last seen
+    float suppressAt[3];
+    int seesPlayer;
+    int token;                 // aims accurately (attack token)
+    int roamer;                // free to move (a *_Roamer script)
+} NativeEditorSquadSoldier;
+
+// A squad's state (squad.cpp).
+enum {
+    NATIVE_EDITOR_SQUAD_UNAWARE,
+    NATIVE_EDITOR_SQUAD_ALERTED,
+    NATIVE_EDITOR_SQUAD_ENGAGE,
+    NATIVE_EDITOR_SQUAD_ASSAULT,
+    NATIVE_EDITOR_SQUAD_FALL_BACK,
+    NATIVE_EDITOR_SQUAD_SEARCH,
+};
+
+typedef struct {
+    int id;
+    int state;                 // NATIVE_EDITOR_SQUAD_*
+    int teams, members, peak, lost;
+    int seeing;                // members who see the player now
+    float center[3];
+    int known;                 // the player has been seen
+    float knownAt[3];          // where, last
+    float knownAge;            // seconds ago
+} NativeEditorSquadInfo;
+
+typedef struct NativeEditorSquadView {
+    int valid;                 // Rewritten's AI runs and the graph is built
+    int squadAI;               // the Squad AI setting
+    int totalNodes, totalLinks, numPockets, totalCovers;
+    float center[3];           // the nodes below are the nearest to this (the camera)
+    int numNodes;
+    NativeEditorNavNode nodes[NATIVE_EDITOR_MAX_NAV_NODES];
+    int numLinks;
+    unsigned short links[NATIVE_EDITOR_MAX_NAV_LINKS][2];  // indices into nodes
+    int numCovers;
+    NativeEditorNavCover covers[NATIVE_EDITOR_MAX_NAV_COVERS];
+    int numSoldiers;
+    NativeEditorSquadSoldier soldiers[NATIVE_EDITOR_MAX_SQUAD_SOLDIERS];
+    int numSquads;
+    NativeEditorSquadInfo squads[NATIVE_EDITOR_MAX_SQUADS];
+    // The sight cache (sightcache.cpp).
+    int sightReady;
+    int sightPairs;            // node pairs within 60
+    float sightSeconds;        // building it, or reading it
+    int sightFromDisk;
+    // FRONTLINE_SQUAD_PROBE's findings (0 until it has run).
+    float lineTestMicros;      // one static-world sight test on the game thread
+    int shotsSeen, shotsHidden;  // enemy shots at the player while seen, while hidden
+} NativeEditorSquadView;
+
 // The Viewmodel panel's switches (NativeEditorSightsFlags).
 enum {
     NATIVE_EDITOR_SIGHTS_HOLD = 2,  // the gun stays raised, as if aiming
@@ -141,6 +243,7 @@ typedef struct {
     int numLive;
     NativeEditorLive live[NATIVE_EDITOR_MAX_LIVE];
     NativeEditorSights sights;
+    NativeEditorSquadView squad;
 } NativeEditorFrame;
 
 // Platform hooks (platform/src/editor/editor.mm).
@@ -169,6 +272,9 @@ int NativeEditorSightsFlags(void);
 // g_scene.Draw in GameLoop (Moh2.cpp).
 void NativeEditorBeginDraw(void);
 void NativeEditorEndDraw(int frozen);
+// Fills the frame's squad view (game/native/ai/navgraph.cpp), after its
+// camera.
+void NativeSquadFillEditor(NativeEditorFrame* f);
 
 #ifdef __cplusplus
 }

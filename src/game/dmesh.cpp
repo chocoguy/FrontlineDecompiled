@@ -211,11 +211,12 @@ void CDMRenderBin::Link(CDmaTag*, CDmaPacket&) {
         GXSetZMode(1, 3, 1);
         GXSetColorUpdate(0);
         GXSetCopyClear(clear, 0xFFFFFF);
-        GXCopyDisp(g_screen.m_pDrawBuffer, 1);
-        GXSetColorUpdate(1);
 #ifdef FRONTLINE_NATIVE
+        // Before the copy, which then isn't taken for the frame's end.
         NativeDrawClass(NATIVE_DRAW_VIEWMODEL);
 #endif
+        GXCopyDisp(g_screen.m_pDrawBuffer, 1);
+        GXSetColorUpdate(1);
     }
 }
 

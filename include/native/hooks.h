@@ -101,6 +101,23 @@ int NativeShowCompass(void);
 // also keeps it out of multiplayer.
 int NativeEnemyGrenades(void);
 
+// Rewritten's squad AI (GP9), from the app's Settings (on unless turned
+// off): enemies fight as squads (game/native/ai/squad.cpp). It can change at
+// any time (FRONTLINE_SQUAD_AI=0|1). 0 in Classic; the AI also keeps it out
+// of multiplayer.
+int NativeSquadAI(void);
+
+// Rewritten's weapons (on in Rewritten unless the app's Settings turn it
+// off): the guns of native/weapons.h. It can change at any time
+// (FRONTLINE_REWRITTEN_WEAPONS=0|1). 0 in Classic; the game also keeps it
+// out of multiplayer.
+int NativeRewrittenWeapons(void);
+
+// A folder for files the game can rebuild (the squad AI's sight caches), made
+// if missing: the app's Caches folder, or FRONTLINE_NAV_CACHE when that names
+// a folder.
+const char* NativeCacheFolder(void);
+
 // The normal (unzoomed) view's half-angle in degrees: 35 in Classic (70
 // degrees across at 4:3), or Rewritten's field of view from the app's
 // Settings, which can change at any time (FRONTLINE_FOV=<degrees across>).
@@ -127,7 +144,9 @@ enum {
 };
 void NativePlayerView(int flags, float lookScale, float pitch);
 // - What the GX draws from now on are, which says how they move (the render
-//   bins tell; orthographic draws are always fixed to the screen).
+//   bins tell; orthographic draws are always fixed to the screen). The
+//   weapon's class comes just before the frame copy that clears the depth
+//   for it, so that copy isn't taken for the frame's end.
 enum {
     NATIVE_DRAW_WORLD,
     NATIVE_DRAW_SKY,        // the sky box: through the camera's rotation only
